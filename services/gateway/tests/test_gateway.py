@@ -357,3 +357,113 @@ async def test_slow_grant_cannot_overwrite_a_newer_revocation(config):
         assert (await older).status_code == 409
         current = (await client.get(BASE + "/access")).json()["integrations"][0]
         assert current == {"integration_id": "first", **DENY}
+
+
+@pytest.mark.asyncio
+async def test_uncertain_cleanup_before_commit_stays_closed_until_exact_retry(config):
+    path = BASE + "/accounts/a/cleanup"
+    batch = {"message_ids": ["one", "two"]}
+    attempts = []
+
+    async def handler(request):
+        if request.url.path == BASE + "/accounts":
+            return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+        if request.url.path == path:
+            attempts.append(json.loads(request.content))
+            if len(attempts) == 1:
+                raise httpx.ReadTimeout("unknown outcome")
+            if len(attempts) == 2:
+                return httpx.Response(202, json={"removed": 2})
+            if len(attempts) == 3:
+                return httpx.Response(200, json={"removed": 1})
+            return httpx.Response(200, json={"removed": 2})
+        assert len(attempts) == 4
+        return httpx.Response(200, json={"results": [], "total": 0})
+
+    async with gateway(config, handler) as client:
+        await authorize(client, config)
+        assert (await put(client, GRANT)).status_code == 200
+        for _ in range(3):
+            reply = await client.post(path, headers=ADMIN, json=batch)
+            assert reply.status_code == 503
+            # Changing grants cannot clear an outstanding cleanup.
+            assert (await put(client, GRANT, "second")).status_code == 200
+            for operation in (SEARCH, OPEN):
+                assert (await rpc(client, config, operation, identity="second")).json()[
+                    "result"
+                ]["isError"]
+        confirmed = await client.post(
+            path, headers=ADMIN, json={"message_ids": ["two", "one"]}
+        )
+        assert confirmed.json() == {"removed": 2}
+        assert attempts == [batch] * 4
+        assert not (await rpc(client, config, SEARCH)).json()["result"]["isError"]
+
+
+@pytest.mark.asyncio
+async def test_cleanup_can_start_while_asgi_headers_are_being_sent(config):
+    async def handler(request):
+        if request.url.path == BASE + "/accounts":
+            return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+        if request.url.path.endswith("/cleanup"):
+            return httpx.Response(200, json={"removed": 1})
+        return httpx.Response(200, json={"account_id": "a", "excerpts": ["forgotten"]})
+
+    app = create_app(config=config, transport=httpx.MockTransport(handler))
+
+    async def intercept(scope, receive, send):
+        async def forward(message):
+            await send(message)
+            if scope["path"] == "/mcp" and message["type"] == "http.response.start":
+                response = await client.post(
+                    BASE + "/accounts/a/cleanup",
+                    headers=ADMIN,
+                    json={"message_ids": ["m"]},
+                )
+                assert response.status_code == 200
+
+        await app(scope, receive, forward)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=intercept), base_url=config.origin
+    ) as client:
+        await authorize(client, config)
+        assert (await put(client, GRANT)).status_code == 200
+        reply = await rpc(client, config, OPEN)
+        assert reply.json()["result"]["isError"]
+        assert "forgotten" not in reply.text
+
+
+@pytest.mark.asyncio
+async def test_delayed_ack_cannot_release_a_different_cleanup(config):
+    path = BASE + "/accounts/a/cleanup"
+    started, delayed = asyncio.Event(), asyncio.Event()
+
+    async def handler(request):
+        if request.url.path == BASE + "/accounts":
+            return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+        if request.url.path == path:
+            if json.loads(request.content)["message_ids"] == ["second"]:
+                raise httpx.ReadTimeout("uncertain")
+            if not started.is_set():
+                started.set()
+                await delayed.wait()
+            return httpx.Response(200, json={"removed": 1})
+        pytest.fail("Read reached Mail during unresolved cleanup")
+
+    async with asyncio.timeout(5), gateway(config, handler) as client:
+        await authorize(client, config)
+        assert (await put(client, GRANT)).status_code == 200
+        first = asyncio.create_task(
+            client.post(path, headers=ADMIN, json={"message_ids": ["first"]})
+        )
+        await started.wait()
+        assert (
+            await client.post(path + "/reconcile", headers=ADMIN)
+        ).status_code == 200
+        assert (
+            await client.post(path, headers=ADMIN, json={"message_ids": ["second"]})
+        ).status_code == 503
+        delayed.set()
+        assert (await first).status_code == 200
+        assert (await rpc(client, config, OPEN)).json()["result"]["isError"]

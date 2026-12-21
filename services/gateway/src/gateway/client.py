@@ -59,7 +59,9 @@ class MailClient:
                 response = await client.request(method, path, params=params, json=body)
             data = response.json()
             if isinstance(data, dict):
-                if response.status_code in (200, 202):
+                if response.status_code == 200 or (
+                    response.status_code == 202 and path.endswith("/sync")
+                ):
                     return data
                 if response.status_code in (400, 403, 404, 409, 422):
                     code = data.get("error")

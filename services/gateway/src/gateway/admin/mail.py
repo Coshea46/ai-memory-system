@@ -122,13 +122,42 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
             params={"limit": limit, "offset": offset},
         )
 
+    async def run_cleanup(account: str, session: str, ids: list[str] | None):
+        batch = policies.begin_cleanup(account, ids)
+        if batch is None:
+            if ids is None:
+                raise HTTPException(404, "no_pending_cleanup")
+            raise HTTPException(409, "cleanup_pending")
+        generation, selection = batch
+        try:
+            reply = await mail.call(
+                "POST",
+                f"{base}/{account}/cleanup",
+                session=session,
+                body={"message_ids": selection},
+            )
+        except HTTPException as exc:
+            # Only a definitive rejection of the exact batch proves rollback.
+            # Cancellation, transport errors and ambiguous replies stay fenced.
+            if exc.status_code == 404 and exc.detail in {
+                "unknown_message",
+                "unknown_account",
+            }:
+                policies.finish_cleanup(account, generation)
+                raise
+            raise HTTPException(503, "cleanup_uncertain") from None
+        if type(reply.get("removed")) is not int or reply["removed"] != len(selection):
+            raise HTTPException(503, "cleanup_uncertain")
+        policies.finish_cleanup(account, generation)
+        return {"removed": len(selection)}
+
     @router.post("/accounts/{account}/cleanup")
     async def cleanup(account: Identifier, session: Owner, data: Cleanup):
-        removed = await mail.call(
-            "POST", f"{base}/{account}/cleanup", session=session, body=data.model_dump()
-        )
-        policies.invalidate(account)
-        return removed
+        return await run_cleanup(account, session, data.message_ids)
+
+    @router.post("/accounts/{account}/cleanup/reconcile")
+    async def reconcile(account: Identifier, session: Owner):
+        return await run_cleanup(account, session, None)
 
     @router.get("/access")
     async def settings():

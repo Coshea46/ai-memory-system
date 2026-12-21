@@ -269,3 +269,71 @@ def test_taxonomy_rebuild_advances_during_import(inbox):
             ).fetchone()[0]
             == 1
         )
+
+
+@pytest.mark.parametrize("addition", ["excluded_account", "disabled_summaries"])
+def test_search_order_and_counts_are_independent_of_excluded_material(
+    tmp_path, addition
+):
+    store = Database(tmp_path / "mail.db")
+    scheduler = Scheduler(store, None)
+    encoder = TestEncoder()
+    worker = Worker(store, None, None, encoder)
+    reader = Retrieval(store, secrets.token_urlsafe(), encoder)
+    policy = Taxonomy.load()
+
+    def connect(name):
+        store.link(
+            Grant("gmail", "main", name, name + "@example.org", name, name, None)
+        )
+        claim = scheduler.claim()
+        store.choose(claim["id"], None)
+        return claim
+
+    def publish(claim, version, texts, summaries=False):
+        changes = [Change(str(i), version, store.clock()) for i in range(len(texts))]
+        scheduler.commit(claim, Page(changes, version, False))
+        while job := worker.claim():
+            text = texts[int(job["provider_message_id"])]
+            parts = [Segment("body_excerpt", text)]
+            if summaries:
+                parts.append(
+                    Segment(
+                        "summary_statement",
+                        "car car car",
+                        evidence=(Evidence(0, 0, len(text)),),
+                    )
+                )
+            assert worker.publish(job, Revision(tuple(parts)), policy)
+
+    main = connect("primary")
+    texts = ["car inspection", "automobile service", "weather"]
+    publish(main, "one", texts)
+    grant = {
+        "account_ids": [main["id"]],
+        "tier": 0,
+        "summaries": False,
+        "integration_id": "reader",
+    }
+
+    def snapshot():
+        # References are randomized. Compare permitted previews, order and totals
+        # across page boundaries, including the empty page.
+        pages = []
+        for offset in range(3):
+            page = search(reader, grant, "car", offset=offset, limit=1)
+            pages.append((page["total"], [row["preview"] for row in page["results"]]))
+        return pages
+
+    before = snapshot()
+    assert before == [(2, ["car inspection"]), (2, ["automobile service"]), (2, [])]
+    if addition == "excluded_account":
+        extra = connect("ungranted")
+        publish(extra, "one", ["car car car"] * 10)
+        expanded = grant | {"account_ids": [main["id"], extra["id"]]}
+    else:
+        store.trigger(main["id"])
+        publish(scheduler.claim(), "two", texts, summaries=True)
+        expanded = grant | {"summaries": True}
+    assert search(reader, expanded, "car")["total"] > 2
+    assert snapshot() == before

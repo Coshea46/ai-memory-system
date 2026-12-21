@@ -17,8 +17,11 @@ Exchange the separately provisioned owner bearer secret once with `POST /admin/s
 | POST /admin/mail/accounts/{id}/sync | {} | 202 with {"accepted":true,"next_sync_at":"2026-12-21T10:17:00Z"}. Already queued or running returns 202 with accepted false and unchanged schedule. |
 | GET /admin/mail/accounts/{id}/messages?offset=0&limit=20 | optional offset >= 0 and limit 1–100 | 200 with `messages` array of {id,subject,sent_at,source_state,processing_status} and `total`. Subject and date use the tier 3 view. |
 | POST /admin/mail/accounts/{id}/cleanup | {"message_ids":["m1","m2"]} | 200 with {"removed":2}. Select 1–100 message IDs from that account. Irreversible within Mail, including pending work. No effect on provider mail, saved memories or previous disclosures. |
+| POST /admin/mail/accounts/{id}/cleanup/reconcile | No body | 200 with the original removed count after retrying the exact pending selection. Returns 404 `no_pending_cleanup` if none remains. |
 | GET /admin/mail/access | none | 200 with `integrations` array of settings, initially no inbox grants |
 | PUT /admin/mail/access/{integration_id} | {"account_ids":["a1"],"tier":1,"summaries":false} | 200 with replaced settings including `integration_id`. Use [] to revoke. Tiers 0–3 are cumulative. |
+
+Cleanup blocks assistant reads from that inbox before Gateway contacts Mail. Searches spanning other inboxes can still return results from those inboxes with incomplete coverage. Owner settings stay unchanged. A 503 `cleanup_uncertain` or lost connection can mean the deletion already committed. Retry the same selection or call the owner-only reconcile route, which can complete the deletion if the first attempt never reached Mail. A different selection returns 409 `cleanup_pending` until the earlier one is resolved. The restriction survives Gateway restarts. A confirmed 404 `unknown_message` or `unknown_account` rejects the whole batch.
 
 For example, start **Add account** with the selected registration, then navigate the current browser tab. Do not fetch the consent URL with JavaScript.
 

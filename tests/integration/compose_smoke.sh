@@ -56,7 +56,7 @@ from pathlib import Path
 from mail.db import Database
 db=Database(Path("/data/mail.sqlite3"))
 with db.transaction() as connection:
-    assert connection.execute("PRAGMA user_version").fetchone()[0]==1
+    assert connection.execute("PRAGMA user_version").fetchone()[0]==2
     assert not connection.execute("SELECT * FROM processing_jobs").fetchall()
     connection.execute("PRAGMA application_id=1234")
 Path("/grants/synthetic-marker").touch()

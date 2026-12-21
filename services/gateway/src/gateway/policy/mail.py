@@ -33,6 +33,8 @@ class Grant(Access):
     # Keep the generation internal. Even a change back to the original
     # grant invalidates an answer in flight.
     generation: int = Field(exclude=True)
+    cleanup_versions: dict[str, int] = Field(default_factory=dict, exclude=True)
+    blocked: set[str] = Field(default_factory=set, exclude=True)
 
 
 class Policies:
@@ -50,21 +52,46 @@ class Policies:
                     generation INTEGER NOT NULL
                 )
             """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS mail_cleanup (
+                    account_id TEXT PRIMARY KEY,
+                    generation INTEGER NOT NULL,
+                    pending_ids TEXT
+                )
+            """)
 
-    def get(self, integration: str) -> Grant:
+    def get(self, integration: str, *, disclosure=False, selected=None) -> Grant:
+        versions, blocked = {}, set()
         with closing(sqlite3.connect(self.path)) as db:
+            # Read access and barriers from the same snapshot. The owner's
+            # saved grant is independent of any temporary restriction.
+            db.execute("BEGIN")
             row = db.execute(
                 "SELECT account_ids, tier, summaries, generation "
                 "FROM mail_access WHERE integration_id = ?",
                 (integration,),
             ).fetchone()
-        accounts, tier, summaries, generation = row or ("[]", 0, 0, 0)
+            accounts, tier, summaries, generation = row or ("[]", 0, 0, 0)
+            scope = json.loads(accounts)
+            if disclosure:
+                if selected:
+                    scope = [selected] if selected in scope else []
+                for account, version, pending in db.execute(
+                    """SELECT account_id, generation, pending_ids IS NOT NULL
+                       FROM mail_cleanup WHERE account_id IN (SELECT value FROM json_each(?))""",
+                    (json.dumps(scope),),
+                ):
+                    versions[account] = version
+                    if pending:
+                        blocked.add(account)
         return Grant(
             integration_id=integration,
-            account_ids=json.loads(accounts),
+            account_ids=[a for a in scope if a not in blocked],
             tier=tier,
             summaries=bool(summaries),
             generation=generation,
+            cleanup_versions=versions,
+            blocked=blocked,
         )
 
     def put(self, integration: str, access: Access):
@@ -84,11 +111,35 @@ class Policies:
                 ),
             )
 
-    def invalidate(self, account: str):
-        """Fence responses already in flight when the owner forgot a message."""
+    def begin_cleanup(self, account: str, ids: list[str] | None):
+        """Persist the fence before dispatch. None resumes an uncertain batch."""
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT generation, pending_ids FROM mail_cleanup WHERE account_id=?",
+                (account,),
+            ).fetchone()
+            selection = sorted(set(ids)) if ids is not None else None
+            if row and row[1] is not None:
+                pending = json.loads(row[1])
+                if selection is not None and selection != pending:
+                    return None
+                return row[0], pending
+            if selection is None:
+                return None
+            generation = row[0] + 1 if row else 1
+            db.execute(
+                "INSERT OR REPLACE INTO mail_cleanup VALUES (?, ?, ?)",
+                (account, generation, json.dumps(selection)),
+            )
+            return generation, selection
+
+    def finish_cleanup(self, account: str, generation: int):
+        # Keep the epoch after completion. An old read may still be in flight,
+        # and a delayed retry must never release a newer cleanup.
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute(
-                """UPDATE mail_access SET generation=generation+1
-                   WHERE ? IN (SELECT value FROM json_each(account_ids))""",
-                (account,),
+                """UPDATE mail_cleanup SET pending_ids=NULL
+                   WHERE account_id=? AND generation=?""",
+                (account, generation),
             )

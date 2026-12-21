@@ -1,10 +1,11 @@
 """Stateless JSON responses over MCP Streamable HTTP."""
 
 import json
+import sqlite3
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from gateway.auth import Identities
@@ -62,11 +63,26 @@ async def disclose(
     arguments: dict,
     mail: MailClient,
     policies: Policies,
-) -> JSONResponse:
+) -> Response:
     operation = name.removeprefix("mail_")
+    selected = arguments.get("account_id")
+
+    def current():
+        return policies.get(integration, disclosure=True, selected=selected)
+
+    # Sending headers can yield to cleanup. Check again at the single body
+    # write without committing to the length of the old response.
+    async def body(grant, answer):
+        try:
+            allowed = current() == grant
+        except sqlite3.Error:
+            allowed = False
+        yield answer.body if allowed else tool_error(key, "access_changed").body
+
     for _ in range(2):
-        granted = policies.get(integration)
-        selected = arguments.get("account_id")
+        granted = current()
+        if granted.blocked and not granted.account_ids:
+            return tool_error(key, "unavailable")
         if selected and selected not in granted.account_ids:
             return tool_error(key, "not_found")
         try:
@@ -93,6 +109,12 @@ async def disclose(
             for row in rows
         ):
             return tool_error(key, "unavailable")
+        if (
+            operation == "search"
+            and granted.blocked
+            and data.get("coverage") == "complete"
+        ):
+            data["coverage"] = "partial"
         answer = result(
             key,
             {
@@ -103,10 +125,10 @@ async def disclose(
                 "isError": False,
             },
         )
-        # Serialize before the final read. No await between this check and
-        # returning the single response to the ASGI server.
-        if policies.get(integration) == granted:
-            return answer
+        if current() != granted:
+            continue
+
+        return StreamingResponse(body(granted, answer), media_type="application/json")
     return tool_error(key, "access_changed")
 
 

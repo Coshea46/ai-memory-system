@@ -302,3 +302,73 @@ def test_outlook_expands_delta_scope_on_next_poll(system):
     s.trigger(uid)
     sync.step()
     assert p.calls[-1] == ("poll", "work", "latest", START - 1000)
+
+
+def test_removed_before_first_publication_after_restart(system):
+    provider, store, account, scheduler, old_worker = system
+    store.choose(account, None)
+    provider.changes = [Change("vanished", "v", START)]
+    assert scheduler.step()
+    abandoned = old_worker.claim()
+    assert abandoned and not rows(store, "message_revisions")
+
+    # Simulate a process dying after claim. The replacement worker recovers
+    # the same job, but its provider fetch now reports the message is gone.
+    provider.now += LEASE
+    provider.error = "removed"
+    reopened = Database(store.path, clock=lambda: provider.now)
+    worker = Worker(reopened, provider, provider, provider)
+    assert worker.step() and provider.fetched == ["vanished"]
+    assert not old_worker.publish(abandoned, provider.process(None), Taxonomy.load())
+    assert not worker.step()
+    (job,) = rows(reopened)
+    assert job["id"] == abandoned["id"] and job["attempts"] == 2
+    assert job["status"] == "removed" and job["lease_expires_at"] is None
+    (message,) = rows(reopened, "messages")
+    assert message["source_state"] == message["processing_status"] == "removed"
+    assert message["published_revision_id"] is None
+    for table in (
+        "message_revisions",
+        "text_segments",
+        "search_views",
+        "mail_fts",
+        "suppressed",
+    ):
+        assert not rows(reopened, table)
+    # Expiring a lease also missed polls. Even after a fresh successful
+    # check, lack of a first publication must not become complete coverage.
+    assert report(reopened, account)["coverage"] == "stale"
+    provider.error = None
+    provider.changes = []
+    assert Scheduler(reopened, provider).step()
+    status = report(reopened, account)
+    assert status["coverage"] == "partial"
+    assert status["counts"] == {
+        "discovered": 1,
+        "pending": 0,
+        "partial": 1,
+        "failed": 0,
+        "fetched": 0,
+        "searchable": 0,
+    }
+
+
+def test_cleanup_migration_and_atomic_receipt(system):
+    provider, store, account, scheduler, worker = system
+    provider.changes = [Change("one", "v", START), Change("two", "v", START)]
+    assert scheduler.step() and worker.step() and worker.step()
+    ids = [row["id"] for row in rows(store, "messages")]
+    with store.transaction(True) as db:
+        db.execute("DROP TABLE cleanup_receipts")
+        db.execute("PRAGMA user_version=1")
+    migrated = Database(store.path)
+    with pytest.raises(Problem, match="unknown_message"):
+        migrated.cleanup(account, [*ids, "unknown"])
+    assert not rows(migrated, "cleanup_receipts") and not rows(migrated, "suppressed")
+    assert len(rows(migrated, "messages")) == 2
+    assert migrated.cleanup(account, ids) == {"removed": 2}
+    reopened = Database(store.path)
+    assert reopened.cleanup(account, [ids[1], *ids]) == {"removed": 2}
+    assert len(rows(reopened, "cleanup_receipts")) == 1
+    assert len(rows(reopened, "suppressed")) == 2
+    assert not rows(reopened, "mail_fts")

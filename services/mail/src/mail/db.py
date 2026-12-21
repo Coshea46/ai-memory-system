@@ -1,12 +1,15 @@
 """Mail owns this file. Each read sees one snapshot, each write is serialized."""
 
 import hashlib
+import json
 import sqlite3
 import time
 import uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+
+SCHEMA_VERSION = 2
 
 
 class Problem(Exception):
@@ -33,19 +36,18 @@ class Database:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("BEGIN EXCLUSIVE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version == 0:
+            if not 0 <= version <= SCHEMA_VERSION:
+                raise RuntimeError("Unsupported Mail database version")
+            for target in range(version + 1, SCHEMA_VERSION + 1):
                 # executescript implicitly commits. Execute complete statements instead.
                 statement = ""
-                for line in (
-                    Path(__file__).with_name("001.sql").read_text().splitlines(True)
-                ):
+                migration = Path(__file__).with_name(f"{target:03}.sql")
+                for line in migration.read_text().splitlines(True):
                     statement += line
                     if sqlite3.complete_statement(statement):
                         db.execute(statement)
                         statement = ""
-                db.execute("PRAGMA user_version=1")
-            elif version != 1:
-                raise RuntimeError("Unsupported Mail database version")
+                db.execute(f"PRAGMA user_version={target}")
 
     @contextmanager
     def connection(self):
@@ -152,9 +154,19 @@ class Database:
             return {"accepted": True, "next_sync_at": iso(due)}
 
     def cleanup(self, account_id, ids):
+        selection = sorted(set(ids))
+        digest = hashlib.sha256(json.dumps([account_id, selection]).encode()).digest()
         with self.transaction(True) as db:
             self.account(db, account_id)
-            for uid in set(ids):
+            # This insert, all deletes and suppression records commit together.
+            # A concurrent retry waits for this writer and sees either all or none.
+            receipt = db.execute(
+                "INSERT INTO cleanup_receipts VALUES (?) ON CONFLICT DO NOTHING",
+                (digest,),
+            )
+            if not receipt.rowcount:
+                return {"removed": len(selection)}
+            for uid in selection:
                 found = db.execute(
                     "DELETE FROM messages WHERE account_id=? AND id=? RETURNING provider_message_id",
                     (account_id, uid),
@@ -165,7 +177,7 @@ class Database:
                     "INSERT INTO suppressed VALUES(?,?)",
                     (account_id, suppression(account_id, found[0])),
                 )
-            return {"removed": len(set(ids))}
+            return {"removed": len(selection)}
 
     def report(self, db, account_id, summaries=True, version=None):
         row = self.account(db, account_id)
