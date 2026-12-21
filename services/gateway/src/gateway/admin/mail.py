@@ -1,11 +1,14 @@
 """Fixed admin routes. No arbitrary paths, provider URLs or browser headers forwarded."""
 
-from typing import Annotated
+import asyncio
+import re
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from gateway.admin.connections import active, rows, validate_accounts
 from gateway.auth import Identities
 from gateway.client import CALLBACK_RESULTS, MailClient
 from gateway.config import ID_PATTERN
@@ -27,7 +30,15 @@ class Label(BaseModel):
 
 class ImportScope(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
-    since: str | None = Field(max_length=32, pattern=r"Z$")
+    mode: Literal["new", "last_30_days", "custom"]
+    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class MessageFilter(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    filter: str = Field(max_length=200)
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=20, ge=1, le=100)
 
 
 class Cleanup(BaseModel):
@@ -42,7 +53,8 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
 
     @router.get("/accounts")
     async def accounts(session: Owner):
-        return await mail.call("GET", base, session=session)
+        reply = await mail.call("GET", base, session=session)
+        return {**reply, "pending_cleanups": policies.pending()}
 
     @router.post("/connect")
     async def connect(data: Connect, session: Owner):
@@ -80,6 +92,7 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
             "error": error,
             "error_description": error_description,
         }
+        account = None
         try:
             data = await mail.call(
                 "POST",
@@ -90,17 +103,39 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
                 },
             )
             result = data.get("result")
+            account = data.get("account_id")
         except HTTPException as exc:
             result = exc.detail
         if not isinstance(result, str) or result not in CALLBACK_RESULTS:
             result = "authorization_failed"
-        return RedirectResponse(f"/?mail={result}", status_code=303)
+        location = f"/?mail={result}"
+        if (
+            result == "connected"
+            and isinstance(account, str)
+            and re.fullmatch(ID_PATTERN, account)
+        ):
+            location += f"&account={account}"
+        return RedirectResponse(location, status_code=303)
+
+    # The pending check and pre-upgrade grant removal must precede activation.
+    # A delayed duplicate must not clear a grant added after confirmation.
+    activation = asyncio.Lock()
 
     @router.put("/accounts/{account}/import")
     async def select_import(account: Identifier, data: ImportScope, session: Owner):
-        return await mail.call(
-            "PUT", f"{base}/{account}/import", session=session, body=data.model_dump()
-        )
+        async with activation:
+            report = await accounts(session)
+            if any(
+                row["id"] == account and row.get("import_state") == "unselected"
+                for row in report["accounts"]
+            ):
+                policies.remove_pending_access(account)
+            return await mail.call(
+                "PUT",
+                f"{base}/{account}/import",
+                session=session,
+                body=data.model_dump(exclude_none=True),
+            )
 
     @router.post("/accounts/{account}/sync", status_code=202)
     async def sync(account: Identifier, session: Owner):
@@ -122,6 +157,15 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
             params={"limit": limit, "offset": offset},
         )
 
+    @router.post("/accounts/{account}/messages")
+    async def filter_messages(account: Identifier, data: MessageFilter, session: Owner):
+        return await mail.call(
+            "POST",
+            f"{base}/{account}/messages",
+            session=session,
+            body=data.model_dump(),
+        )
+
     async def run_cleanup(account: str, session: str, ids: list[str] | None):
         batch = policies.begin_cleanup(account, ids)
         if batch is None:
@@ -129,6 +173,7 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
                 raise HTTPException(404, "no_pending_cleanup")
             raise HTTPException(409, "cleanup_pending")
         generation, selection = batch
+        outcome = "uncertain"
         try:
             reply = await mail.call(
                 "POST",
@@ -136,6 +181,11 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
                 session=session,
                 body={"message_ids": selection},
             )
+            if type(reply.get("removed")) is not int or reply["removed"] != len(
+                selection
+            ):
+                raise HTTPException(503, "cleanup_uncertain")
+            outcome = "confirmed"
         except HTTPException as exc:
             # Only a definitive rejection of the exact batch proves rollback.
             # Cancellation, transport errors and ambiguous replies stay fenced.
@@ -143,12 +193,11 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
                 "unknown_message",
                 "unknown_account",
             }:
-                policies.finish_cleanup(account, generation)
+                outcome = "rejected"
                 raise
             raise HTTPException(503, "cleanup_uncertain") from None
-        if type(reply.get("removed")) is not int or reply["removed"] != len(selection):
-            raise HTTPException(503, "cleanup_uncertain")
-        policies.finish_cleanup(account, generation)
+        finally:
+            policies.finish_cleanup(account, generation, outcome)
         return {"removed": len(selection)}
 
     @router.post("/accounts/{account}/cleanup")
@@ -163,19 +212,19 @@ def routes(auth: Identities, mail: MailClient, policies: Policies) -> APIRouter:
     async def settings():
         return {
             "integrations": [
-                policies.get(key).model_dump() for key in auth.config.integrations
+                policies.get(row["id"]).model_dump()
+                for row in rows(policies)
+                if not row["revoked"]
             ]
         }
 
     @router.put("/access/{integration}")
     async def replace(integration: Identifier, data: Access, session: Owner):
-        if integration not in auth.config.integrations:
-            raise HTTPException(404, "not_found")
+        active(policies, integration)
         if data.account_ids:
             previous = policies.get(integration)
-            known = {row["id"] for row in (await accounts(session))["accounts"]}
-            if not known.issuperset(data.account_ids):
-                raise HTTPException(404, "not_found")
+            await validate_accounts(mail, session, data)
+            active(policies, integration)
             # Account validation crosses the service boundary. Don't overwrite
             # a revocation that arrived while this request waited for Mail.
             if previous != policies.get(integration):

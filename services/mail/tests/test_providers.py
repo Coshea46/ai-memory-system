@@ -11,10 +11,12 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
+from mail.app import create_app
 from mail.db import Database
 from mail.processing import MAX_MIME
 from mail.providers import Change, ProviderError, Providers
 from mail.sync import Scheduler
+from mail.worker import Worker
 
 MIME = b"Subject: A synthetic message\r\n\r\nExample"
 DELTA = "https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta"
@@ -167,6 +169,68 @@ def test_no_registrations_no_io(tmp_path):
     assert empty.registrations == []
     with pytest.raises(ProviderError, match="unknown_registration"):
         empty.start(secrets.token_urlsafe(), "unregistered")
+
+
+@pytest.mark.parametrize("registration", ["g", "o"])
+@pytest.mark.anyio
+async def test_oauth_verifies_identity_only_and_pending_setup_resumes(
+    mock, tmp_path, registration
+):
+    now = 20
+    secret = secrets.token_urlsafe()
+    headers = {"Authorization": "Bearer " + secret, "X-Owner-Session": mock.session}
+    store = Database(tmp_path / "state.db", clock=lambda: now)
+
+    def api():
+        app = create_app(
+            store=store, secret=secret, providers=mock.providers, background=False
+        )
+        return httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://mail",
+            headers=headers,
+        )
+
+    async with api() as client:
+        url = (
+            await client.post(
+                "/admin/mail/connect", json={"registration": registration}
+            )
+        ).json()
+        mock.query = parse_qs(urlsplit(url["authorization_url"]).query)
+        identity = (
+            await client.post(
+                "/admin/mail/callback",
+                json={"state": mock.query["state"][0], "code": secrets.token_urlsafe()},
+            )
+        ).json()
+        account = identity["account_id"]
+        path = "/admin/mail/accounts/" + account
+        assert (await client.post(path + "/sync")).status_code == 409
+        assert len(mock.calls) == 2
+        assert mock.calls[-1].path in ("/v1/userinfo", "/v1.0/me")
+    now += 900
+    mock.restart()
+    store = Database(store.path, clock=lambda: now)
+    scheduler = Scheduler(store, mock.providers)
+    async with api() as client:
+        (inbox,) = (await client.get("/admin/mail/accounts")).json()["accounts"]
+        assert inbox["id"] == account and inbox["address"] == "owner@example.org"
+        assert not inbox["activated_at"] and inbox["import_state"] == "unselected"
+        for invalid in (
+            {},
+            {"since": None},
+            {"mode": "custom"},
+            {"mode": "new", "since": 0},
+        ):
+            assert (await client.put(path + "/import", json=invalid)).status_code == 422
+        assert not scheduler.step() and len(mock.calls) == 2
+        with store.transaction() as db:
+            assert not db.execute("SELECT 1 FROM processing_jobs").fetchone()
+        state = (await client.put(path + "/import", json={"mode": "new"})).json()
+        assert state["sync_phase"] == "checking"
+        assert state["activated_at"] == "1970-01-01T00:15:20Z"
+        assert scheduler.claim()["id"] == account
 
 
 def test_owner_binding_account_binding_and_grant_isolation(mock, caplog):
@@ -352,6 +416,58 @@ def test_gmail_backfill_boundaries_are_checked_again_locally(mock):
     assert not page.cursor and not page.more
 
 
+def test_gmail_newest_first_even_with_reversed_pages_and_restart(mock, tmp_path):
+    now = 1_800_000_000
+    store = Database(tmp_path / "mail.db", clock=lambda: now)
+    grant = mock.link()
+    store.link(grant)
+    account = store.account_id(grant)
+    store.choose(account, "last_30_days")
+    mock.replies.extend(
+        [
+            {"historyId": "100"},
+            {"messages": [{"id": "arrival"}, {"id": "older"}]},
+            gmail_meta("arrival", now * 1000 + 1),
+            gmail_meta("older", now * 1000 - 1000),
+            {"messages": [{"id": "older"}], "nextPageToken": "reverse"},
+            gmail_meta("older", now * 1000 - 1000),
+            {"messages": [{"id": "newer"}, {"id": "outside"}]},
+            gmail_meta("newer", now * 1000 - 1),
+            gmail_meta("outside", (now - 31 * 86400) * 1000),
+        ]
+    )
+    sync = Scheduler(store, mock.providers)
+    assert sync.step() and sync.step()
+    assert mock.calls[-2].params["q"] == f"after:{now - 86401} before:{now}"
+    assert (
+        mock.calls[-2].params["fields"]
+        == "messages(id),nextPageToken,resultSizeEstimate"
+    )
+    reopened = Database(store.path, clock=lambda: now)
+    worker = Worker(reopened, mock.providers, None, None)
+    assert worker.claim()["provider_message_id"] == "arrival"
+    assert worker.claim() is None
+    sync = Scheduler(reopened, mock.providers)
+    assert sync.step() and mock.calls[-3].params["pageToken"] == "reverse"
+    assert worker.claim()["provider_message_id"] == "newer"
+    assert worker.claim()["provider_message_id"] == "older"
+    assert worker.claim() is None
+    assert all(url.params.get("format") != "raw" for url in mock.calls)
+
+
+def test_gmail_sparse_windows_are_bounded(mock):
+    grant = mock.link()
+    cursor = None
+    for _ in range(16):
+        mock.replies.append({"resultSizeEstimate": 0})
+        page = mock.providers.backfill(grant.credential_ref, cursor, 0, 1_800_000_000)
+        cursor = page.cursor
+        if not page.more:
+            break
+    assert not page.more and cursor is None
+    assert mock.calls[-1].params["q"].startswith("after:0 before:")
+
+
 def test_large_gmail_event_continues_without_dropping_changes(mock):
     ref = mock.link().credential_ref
     event = {"messages": [{"id": str(i)} for i in range(12)]}
@@ -422,6 +538,24 @@ def test_graph_backfill_and_delta_saturation_never_widen_window(mock):
     assert not page.more and page.changes == [Change("d", "rev", 21)]
 
 
+def test_graph_history_orders_descending_and_preserves_paging_scope(mock):
+    grant = mock.link("o")
+    link = DELTA.removesuffix("/delta") + "?$skiptoken=next%2Bpage"
+    mock.replies.extend(
+        [
+            {"value": [graph("a", 18), graph("b", 19)], "@odata.nextLink": link},
+            {"value": [graph("c", 10), graph("d", 9), graph("e", 21)]},
+        ]
+    )
+    page = mock.providers.backfill(grant.credential_ref, None, 10, 20)
+    assert page.more and [item.message_id for item in page.changes] == ["b", "a"]
+    assert mock.calls[-1].params["$orderby"] == "receivedDateTime desc"
+    assert mock.calls[-1].params["$select"] == "id,changeKey,receivedDateTime"
+    page = mock.providers.backfill(grant.credential_ref, page.cursor, 10, 20)
+    assert str(mock.calls[-1]) == link and not page.more
+    assert page.changes == [Change("c", "rev", 10)]
+
+
 def test_untrusted_links_corrupt_responses_size_and_rate_limits(mock):
     ref = mock.link("o").credential_ref
     mock.replies.extend(
@@ -449,20 +583,27 @@ def test_untrusted_links_corrupt_responses_size_and_rate_limits(mock):
 def test_graph_accounts_isolate_revocation_and_rescan_only_chosen_window(
     mock, tmp_path
 ):
-    now = 20
+    now = 30 * 86400 + 10
     store = Database(tmp_path / "mail.db", clock=lambda: now)
-    store.link(mock.link("o"))
+    primary = mock.link("o")
+    store.link(primary)
+    store.choose(store.account_id(primary), "new")
     mock.denied.add("Bearer " + mock.access)
     mock.microsoft.update(id="another", mail="another@example.org")
     mock.access, mock.refresh = secrets.token_urlsafe(), secrets.token_urlsafe()
-    store.link(mock.link("o"))
+    second = mock.link("o")
+    store.link(second)
+    store.choose(store.account_id(second), "last_30_days")
     mock.restart()
     scheduler = Scheduler(store, mock.providers)
     checkpoint = DELTA + "?$deltatoken=xyz"
     mock.replies.extend(
         [
             {
-                "value": [graph("m", 21), graph("history", 10)],
+                "value": [
+                    graph("m", 21) | {"receivedDateTime": "1970-01-31T00:00:11Z"},
+                    graph("history", 10),
+                ],
                 "@odata.deltaLink": checkpoint,
             },
             {"value": [graph("history", 10), graph("excluded", 9)]},
@@ -471,20 +612,19 @@ def test_graph_accounts_isolate_revocation_and_rescan_only_chosen_window(
                 "value": [
                     graph("history", 10),
                     graph("excluded", 9),
-                    graph("arrival", 22),
+                    graph("arrival", 22) | {"receivedDateTime": "1970-01-31T00:00:12Z"},
                 ],
                 "@odata.deltaLink": checkpoint,
             },
         ]
     )
     now += 2
-    assert scheduler.step() and scheduler.step() and not scheduler.step()
+    assert scheduler.step() and scheduler.step()
     with store.transaction() as db:
         statuses = dict(db.execute("SELECT status,account_id FROM mail_sync_state"))
         assert set(statuses) == {"reconnect_required", "ready"}
         account = statuses["ready"]
         assert store.report(db, account)["counts"]["discovered"] == 1
-    store.choose(account, 10)
     assert scheduler.step()
     assert store.trigger(account)["accepted"] and scheduler.step()
     with store.transaction() as db:

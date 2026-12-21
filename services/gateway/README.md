@@ -1,51 +1,86 @@
-# Gateway for Mail
+# Gateway and the private owner dashboard
 
-[HTTP and tool contracts](../../docs/services/mail-api.md) cover all dashboard and assistant requests. Run one Gateway worker behind private HTTPS. The dashboard and API must share the configured origin. Keep the reverse proxy's access logs off for callbacks, never log request bodies, headers or query strings, and forward only the assistant endpoint to integrations. The application does not include dashboard assets. Configure the private web server to serve the dashboard at `/` and forward `/admin/` and `/mcp` to Gateway.
+Gateway serves the [dashboard](../../apps/dashboard/) and [owner API](../../docs/services/mail-api.md) on one private HTTPS origin. The [MCP client endpoint](#connect-an-mcp-client) has a different listener and origin. Mail owns the provider registrations, grants, processing queue and saved messages. Only Gateway can call its internal API. The current service registry contains Mail.
 
-## Settings
+## First run on a new machine
 
-| Environment | Default | Purpose |
-| --- | --- | --- |
-| GATEWAY_ORIGIN | https://localhost | Exact externally visible HTTPS origin without trailing slash |
-| GATEWAY_AUTH_FILE | /run/secrets/gateway_auth | JSON object with `owner` and `integrations` fields |
-| MAIL_SECRET_FILE | /run/secrets/mail_secret | Private bearer secret shared only with Mail |
-| MAIL_URL | http://mail:8000 | Private service address, never a browser URL |
-| GATEWAY_DB | /data/gateway.sqlite3 | Gateway-owned grants. Persist the directory privately. |
+Use a 64-bit Linux host with Docker Engine, Compose v2 and Python 3.12. Work from the repository root. The [synthetic checks](#synthetic-verification) need no tailnet, inboxes, personal credentials or model files. The following setup is for the owner deploying on their own hardware.
 
-These are startup settings. Generate distinct random secrets once on a trusted host. From the repository root with Python 3.12, the following creates the two Gateway secret files for Compose without overwriting existing keys or printing them. Skip this if you already ran the Mail setup.
+1. Run `python3 services/mail/scripts/initialize.py`. The script creates private ignored files under `secrets/` without overwriting anything. A fresh configuration has empty registrations and integrations. Give only the owner and the container UID 1000 access to these files. Use mode 0700 on the directory and 0600 on the files, or a narrowly scoped ACL. Keep the Docker daemon and host private.
+2. Follow the [Mail runtime and model instructions](../mail/MODELS.md#first-run-without-accounts) to install and verify the pinned assets. Models live in `data/models/` or the directory specified by `MAIL_MODELS_DIR`. The UI works before the assets are installed. Check worker readiness before importing. Start with `MAIL_CPU_THREADS=1`, `MAIL_OMP_THREADS=1` and `MAIL_BLAS_THREADS=1` on a small host. Tune against synthetic mail. `MAIL_INTERVAL` accepts 300–600 seconds. See [limits and recovery](../mail/README.md).
+3. Use your own tailnet with MagicDNS and HTTPS enabled. Restrict access in the tailnet policy to the owner's devices on port 443 and the intended clients on 8443. Use an untagged, signed-in owner device. Do not share the node, enable Funnel, publish host ports or attach another application to Gateway's network namespace. [Serve supplies identity headers](https://tailscale.com/docs/features/tailscale-serve#identity-headers) on private traffic and removes incoming copies. The proxy and its private loopback path are the trust boundary. The example uses an isolated userspace Tailscale sidecar, with its state persisted in the private `tailnet` volume.
+4. Create an ignored `.env` with restrictive permissions. Set `GATEWAY_OWNER_LOGIN` to the owner's exact ASCII Tailscale login. For the initial boot, use the reserved origins below until you have the node's real MagicDNS name. This deliberately prevents access on a different host.
 
-```sh
-umask 077
-mkdir -p secrets
-python3 - <<'PY'
-import json, secrets
-with open("secrets/gateway_auth.json", "x") as out:
-    json.dump({"owner": secrets.token_urlsafe(32),
-               "integrations": {"reader": secrets.token_urlsafe(32)}}, out)
-with open("secrets/mail_secret", "x") as out:
-    out.write(secrets.token_urlsafe(32))
-PY
+```dotenv
+GATEWAY_OWNER_LOGIN=owner@example.invalid
+GATEWAY_ORIGIN=https://setup.invalid
+GATEWAY_MCP_ORIGIN=https://setup.invalid:8443
 ```
 
-Use the repository's Compose setup to mount those files read-only at the specified paths. The container runs as UID 1000. Supply each integration only its own bearer through a protected client configuration. The admin UI should exchange the owner's manually entered bearer for a session cookie and promptly discard the input. Send no Authorization header on subsequent admin requests. The cookie expires after one hour. A restart ends all browser sessions and invalidates any consent flows started in them. The mailbox grants and policy settings persist separately.
-
-Integration IDs are permanent identities, separate from rotated secrets. Use a new ID for a new assistant. IDs have 1–128 characters, start with an ASCII letter or digit and may also contain periods, underscores and hyphens. To rotate a compromised assistant credential, first revoke its account grants in the admin API, then update the secret file and restart Gateway. An empty account list is always allowed for revocation even during a Mail outage. Restore access explicitly after rotation. Restoring a stale Gateway database could restore old grants, so review permissions before reconnecting clients after a restore.
-
-## Transport
-
-Use the [MCP Streamable HTTP transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) with JSON replies. Supported versions are 2025-11-25, 2025-06-18 and 2025-03-26. Each POST uses `Authorization: Bearer …`, `Content-Type: application/json` and `Accept: application/json, text/event-stream`. After initialization, include the negotiated `MCP-Protocol-Version`. Notifications return HTTP 202. GET returns 405 because this stateless server has no event stream. Successful calls provide `result.structuredContent` and its JSON representation in `result.content[0].text`. An inaccessible reference or interrupted policy change can yield `result.isError=true`. The only integration tools are `mail_search` and `mail_open`.
-
-Gateway forwards only explicit owner routes to Mail with a fresh per-session binding ID. It sends the callback internally as POST JSON. For assistant reads it sends `integration_id`, `account_ids`, `tier`, `summaries` and validated `arguments` to `/internal/search` or `/internal/open`. After serialization, it compares the current grants and their generation to the ones used for retrieval. A change discards the reply, retries once with the current grants, and withholds the result if settings keep changing. Gateway rechecks again before handing the response body to the server.
-
-Before dispatching cleanup, Gateway advances the inbox generation and saves the pending opaque message IDs in its own SQLite transaction. Pending inboxes are excluded from assistant scope. Only a matching generation can clear that restriction after Mail confirms completion or rejects the batch. A timeout or restart leaves the restriction in place. Use the [owner reconciliation endpoint](../../docs/services/mail-api.md#owner) to retry the original selection. The IDs are cleared on resolution and the generation is retained to reject stale replies.
-
-## Tests
-
-From the repository root with a Python 3.12 virtual environment active, use the following for Gateway alone.
+5. Start both services and the sidecar. Sign the new node into your own tailnet interactively. Use a private terminal and keep the sign-in link out of shared logs.
 
 ```sh
-python -m pip install -e './services/gateway[test]'
-python -m pytest -q services/gateway
+export COMPOSE_FILE=compose.yaml:compose.serve.yaml
+docker compose config -q
+docker compose up -d --build --wait
+docker compose exec tailscale tailscale up --hostname=memory-system
+docker compose exec tailscale tailscale status --json | python3 -c 'import sys,json; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))'
 ```
 
-Install both services' test dependencies for the in-process [cross-service test](../../tests/integration/test_mail_api.py). It uses mock provider HTTPS responses and synthetic inference functions.
+6. Replace `setup.invalid` in both origins with the reported fully qualified name. Omit any trailing slash. Keep port 8443 on the MCP origin only. Recreate Gateway and its dependent sidecar, retaining all named volumes. Keep the same Compose file selection for subsequent operations. Route each HTTPS origin to its own loopback port using [Serve's HTTPS proxy](https://tailscale.com/docs/reference/tailscale-cli/serve#use-https-and-http-servers).
+
+```sh
+docker compose up -d --force-recreate --wait gateway tailscale
+docker compose exec tailscale tailscale serve --bg --https=443 http://127.0.0.1:8000
+docker compose exec tailscale tailscale serve --bg --https=8443 http://127.0.0.1:8001
+docker compose exec tailscale tailscale serve status
+```
+
+7. Check that both entries are private to the tailnet and that 8443 cannot serve the dashboard. Open `GATEWAY_ORIGIN` as the owner. The dashboard should start at Overview. Unauthorised identities must be refused. If access fails, verify the exact login, host, tailnet policy, namespace and proxy routing. Keep header, query, body and callback logs disabled. Separate browser passwords are unsupported.
+8. Configure only approved [Mail registrations](../mail/PROVIDERS.md). Each provider redirect and the shared `redirect_uri` must be exactly `GATEWAY_ORIGIN` followed by `/admin/mail/callback`. Keep secrets in the ignored registration file. Run `docker compose up -d --force-recreate --wait mail` when replacing its secret file. Connect each inbox independently under **Services → Mail**. Returning from sign-in leaves it pending until **start sync**. No client gains permission from setup.
+
+### How the listeners stay separate
+
+`python -m gateway.server` binds 127.0.0.1 on ports 8000 and 8001 inside Gateway's network namespace. Neither the base Compose file nor the Serve overlay publishes any port. Run exactly one Gateway process. The [Serve TCP proxy](https://github.com/tailscale/tailscale/blob/main/ipn/ipnlocal/serve.go) passes the original Host to the listener. The two sockets share one event loop so the last policy recheck and response handoff are ordered with owner edits. Forwarded headers cannot choose a listener or override the peer. Each HTTP request must arrive from loopback on the expected socket, with the configured Host and, when supplied, matching Origin.
+
+- Port 8000 requires exactly one matching `Tailscale-User-Login` on the dashboard, assets and admin API. The only exception is the content-free health check. Bearer authentication is refused. Opening the dashboard creates a Secure, HTTP-only, SameSite=Lax browser session bound to a separate opaque Mail session ID. The cookie expires after one hour. Reload to establish a new session. A restart cancels in-progress consent attempts. A verified pending inbox survives.
+- Port 8001 accepts only `/mcp`. A Tailscale identity header or browser cookie grants nothing here. Authentication uses a connection-specific bearer. The dashboard never calls this listener.
+- The legacy password exchange exists only when synthetic Python fixtures explicitly inject a `Config` with `mode="test"`. Environment configuration cannot select this mode. Missing deployment values fail startup. Keep other local processes, network peers and shared proxies away from the trusted loopback listeners.
+
+### Persistent configuration
+
+| Setting | Purpose |
+| --- | --- |
+| `GATEWAY_DB` | Defaults to `/data/gateway.sqlite3` on `gateway-data`. Contains connection names, icons, token digests, grants, cleanup fences and separate private [Activity tables](../../docs/services/disclosure.md). |
+| `GATEWAY_AUTH_FILE` | Defaults to `/run/secrets/gateway_auth`, mounted from `secrets/gateway_auth.json`. Existing permanent IDs in `integrations` keep their grants. A legacy owner bearer cannot authenticate in deployment. |
+| `MAIL_SECRET_FILE` | Defaults to `/run/secrets/mail_secret`. Only Gateway and Mail share this random credential. |
+| `MAIL_URL` | Private service origin, default `http://mail:8000`. Never use it in a browser. |
+| `GATEWAY_ASSETS` | Built into the Gateway image at `/app/dashboard`. Browser modules are served directly, without a Node runtime. |
+
+Back up the volumes and ignored files together, privately and under encryption. See the [Mail recovery procedure](../mail/README.md#recovery). Treat the tailnet volume like a device credential. Restoring stale state can reinstate forgotten data, old tokens and broader grants. Review revocations and suppression records before allowing reads. Never use `down -v` to upgrade. Stop the old services before replacing them together. Migration retains existing configured inboxes. Earlier unconfirmed inboxes stay pending, with pre-confirmation grants cleared on activation. Old mixed versions of Mail and Gateway are unsupported.
+
+## Connect an MCP client
+
+In **AI Access**, choose **add LLM**, name the connection and save its one-time credential in the client's protected secret store. Use the displayed private URL ending in `/mcp`, Streamable HTTP and the HTTP Authorization header with the Bearer scheme. Never put credentials into URLs, command arguments, prompts, repository configuration or logs. The optional client setup notes appear under **Setup Help**. A client needs a route to the tailnet and support for this transport and authentication. Hosting admin publicly is never a workaround.
+
+The initial connection has no inbox grants unless the owner deliberately copies settings. Initialize and list tools to verify access without retrieving messages. **check connection** looks for an authenticated accepted MCP request. It cannot verify the identity of the model behind the client. Rotate a managed credential from the connection menu. Rotation invalidates the old credential and pending approvals. Revocation permanently disables the identity and clears grants. Existing file-configured clients rotate by replacing their unique secret under the same ID and recreating Gateway and the sidecar. Never repurpose an ID for a different caller.
+
+Supported protocol versions are 2025-11-25, 2025-06-18 and 2025-03-26. Use JSON replies over [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), `Content-Type: application/json`, `Accept: application/json, text/event-stream` and the negotiated `MCP-Protocol-Version` after initialization. Notifications return HTTP 202. GET returns 405. The only tools are [mail_search and mail_open](../../docs/services/mail-api.md#assistants). Automatic checked reads are the default. Optional [approval](../../docs/services/disclosure.md) needs a same-client retry within five minutes. Clients unable to retry cannot use approval mode.
+
+## Synthetic verification
+
+Run from a clean clone with Python 3.12 and Node 22 or newer. No provider configuration or personal credentials are required.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install './services/mail[test]' './services/gateway[test]' -r tests/integration/requirements.txt
+.venv/bin/python -m playwright install chromium
+npm --prefix apps/dashboard test
+.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q tests/integration/test_mcp_sdk.py
+.venv/bin/python -m pytest -q tests/integration/test_dashboard.py
+docker compose config -q
+tests/integration/compose_smoke.sh
+```
+
+The optional requirements enable the independent MCP Python client and Playwright tests. Chromium needs the usual Linux browser libraries. The browser test intercepts every request, simulates Serve and Google consent, and runs Gateway, Mail, the scheduler, worker, policy checks and cleanup against disposable databases. It uses fake inference and tests both desktop and narrow screens. Set `DASHBOARD_SCREENSHOTS` to a private temporary directory to capture synthetic pages. The SDK test drives the real Streamable HTTP transport through in-process HTTPX without the dashboard. The separate Compose test starts real containers, simulates trusted requests from inside the private namespace and recreates them. It validates both Compose definitions without starting Tailscale or authenticating to a tailnet.

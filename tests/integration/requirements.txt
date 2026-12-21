@@ -1,0 +1,3 @@
+# Optional independent client and real-browser tests.
+mcp==1.30.0
+playwright==1.66.1

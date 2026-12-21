@@ -179,7 +179,7 @@ def index(db, revision_id, ids, views, version):
 def rebuild_one(store, taxonomy, encoder):
     with store.transaction() as db:
         row = db.execute(
-            """SELECT r.id FROM message_revisions r JOIN messages m ON m.published_revision_id=r.id
+            """SELECT r.id FROM message_revisions r JOIN eligible_messages m ON m.published_revision_id=r.id
             WHERE indexed_version IS NOT ? LIMIT 1""",
             (taxonomy.version,),
         ).fetchone()
@@ -189,7 +189,7 @@ def rebuild_one(store, taxonomy, encoder):
     views = prepare(revision, taxonomy, encoder)
     with store.transaction(True) as db:
         if db.execute(
-            "SELECT 1 FROM messages WHERE published_revision_id=?", (row[0],)
+            "SELECT 1 FROM eligible_messages WHERE published_revision_id=?", (row[0],)
         ).fetchone():
             index(db, row[0], ids, views, taxonomy.version)
     return True

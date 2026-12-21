@@ -75,16 +75,179 @@ def rows(s, table="processing_jobs"):
         return [dict(r) for r in db.execute("SELECT * FROM " + table)]
 
 
+def test_confirmation_gate_survives_reconnect_restart_and_double_click(system):
+    provider, store, uid, sync, worker = system
+    provider.now += 2 * 86400 + 0.5
+    assert not sync.step() and not worker.step()
+    assert (
+        store.link(
+            Grant("gmail", "google", "first", "first@example.org", "rotated", None, uid)
+        )
+        == "first"
+    )
+    store = Database(store.path, clock=lambda: provider.now)
+    sync = Scheduler(store, provider)
+    worker = Worker(store, provider, provider, provider)
+    state = report(store, uid)
+    assert state["sync_phase"] == "pending" and not state["activated_at"]
+    assert state["next_sync_at"] is None and state["coverage"] == "unavailable"
+    with pytest.raises(Problem, match="setup_required"):
+        store.trigger(uid)
+    assert not sync.step() and not worker.step()
+    assert not provider.calls and not provider.fetched and not rows(store)
+
+    cutoff = provider.now
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda _: store.choose(uid, "new"), range(4)))
+    state = report(store, uid)
+    assert state["activated_at"] == "2025-01-03T00:00:00.500000Z"
+    assert state["sync_phase"] == "checking"
+    provider.changes = [
+        Change("while-deciding", "v", cutoff - 0.001),
+        Change("at-boundary", "v", cutoff),
+        Change("after", "v", cutoff + 0.001),
+    ]
+    provider.now += 1
+    assert sync.step() and not sync.step()
+    assert provider.calls == [("poll", "rotated", None, cutoff)]
+    state = report(store, uid)
+    assert state["sync_phase"] == "processing" and state["counts"]["pending"] == 1
+    assert not state["counts"]["fetched"] and not state["counts"]["searchable"]
+
+    def processing(_):
+        progress = report(store, uid)
+        assert progress["sync_phase"] == "processing"
+        assert progress["counts"]["fetched"] == progress["counts"]["pending"] == 1
+        assert not progress["counts"]["searchable"]
+        return Revision((Segment("body_excerpt", "ready"),))
+
+    provider.process = processing
+    assert worker.step() and not worker.step() and provider.fetched == ["after"]
+    state = report(store, uid)
+    assert state["sync_phase"] == "ready" and state["counts"]["searchable"] == 1
+    reopened = Database(store.path, clock=lambda: provider.now + 5)
+    reopened.choose(uid, "new")
+    with pytest.raises(Problem, match="already_selected"):
+        reopened.choose(uid, "last_30_days")
+    assert report(reopened, uid) == state and not sync.step()
+
+
+def test_last_30_days_replay_and_rollback(system):
+    provider, store, uid, sync, worker = system
+    provider.now += 17 * 86400 + 0.25
+    cutoff = provider.now
+    start = cutoff - 30 * 86400
+    with store.transaction(True) as db:
+        db.execute("""CREATE TRIGGER fault AFTER UPDATE OF activated_at ON mail_sync_state
+                      BEGIN SELECT RAISE(ABORT,'interrupted'); END""")
+    with pytest.raises(sqlite3.IntegrityError):
+        store.choose(uid, "last_30_days")
+    assert report(store, uid)["activated_at"] is None and not sync.step()
+    with store.transaction(True) as db:
+        db.execute("DROP TRIGGER fault")
+    store.choose(uid, "last_30_days")
+    provider.now += 10
+    store.choose(uid, "last_30_days")
+    provider.changes = [
+        Change("arrival", "v", cutoff),
+        Change("too-old", "v", start - 1),
+    ]
+    provider.history = [
+        Change("ignored", "v", start - 0.001),
+        Change("first", "v", start),
+        Change("last", "v", cutoff - 0.001),
+        Change("not-history", "v", cutoff),
+    ]
+    assert sync.step() and sync.step() and not sync.step()
+    assert provider.calls == [
+        ("poll", "first", None, cutoff),
+        ("backfill", "first", start, cutoff),
+    ]
+    while worker.step():
+        pass
+    assert provider.fetched == ["arrival", "last", "first"]
+
+
+@pytest.mark.parametrize(
+    ("mode", "date"),
+    [
+        ("custom", None),
+        ("custom", "1969-12-31"),
+        ("custom", "2024-02-30"),
+        ("custom", "2025-01-02"),
+        ("custom", "2024-1-1"),
+        ("custom", "2024-12-01T00:00:00Z"),
+        ("new", "2024-10-01"),
+        ("last_30_days", "2024-10-01"),
+        ("other", None),
+    ],
+)
+def test_invalid_selection_never_arms_scheduler(system, mode, date):
+    provider, store, uid, sync, _ = system
+    with pytest.raises(Problem, match="invalid_range"):
+        store.choose(uid, mode, date)
+    assert report(store, uid)["sync_phase"] == "pending" and not sync.step()
+    assert not provider.calls
+
+
+def test_v2_pending_publication_and_claim_quarantined_until_confirmed(system):
+    provider, store, uid, sync, worker = system
+    store.choose(uid, "new")
+    provider.changes = [
+        Change("published", "v", START + 4),
+        Change("unfinished", "v", START + 1),
+    ]
+    assert sync.step() and worker.step()
+    old_claim = worker.claim()
+    configured = add(store, "configured")
+    store.choose(configured, "custom", "2024-12-31")
+    assert sync.step() and sync.step() and worker.step() and worker.step()
+    with store.transaction(True) as db:
+        db.execute("DROP VIEW eligible_messages")
+        db.execute("ALTER TABLE mail_sync_state DROP COLUMN activated_at")
+        db.execute("ALTER TABLE mail_sync_state DROP COLUMN import_mode")
+        db.execute("ALTER TABLE mail_sync_state DROP COLUMN release_since")
+        db.execute("PRAGMA user_version=2")
+        db.execute(
+            """UPDATE mail_sync_state SET import_state='unselected',active='poll',
+               requested=1,lease_until=0 WHERE account_id=?""",
+            (uid,),
+        )
+    provider.now += 15
+    migrated = Database(store.path, clock=lambda: provider.now)
+    state = report(migrated, configured)
+    assert (
+        state["activated_at"] == state["connected_at"]
+        and state["import_mode"] == "legacy"
+    )
+    assert (
+        state["counts"]["searchable"] == 2 and state["since"] == "2024-12-31T00:00:00Z"
+    )
+    assert report(migrated, uid)["sync_phase"] == "pending"
+    assert len(rows(migrated, "message_revisions")) == 3
+    assert {r["account_id"] for r in rows(migrated, "eligible_messages")} == {
+        configured
+    }
+    assert not worker.publish(old_claim, provider.process(None), Taxonomy.load())
+    sync = Scheduler(migrated, provider)
+    assert not sync.step() and not worker.step()
+    migrated.choose(uid, "new")
+    assert sync.step() and provider.calls[-1] == ("poll", "first", None, provider.now)
+    assert not worker.step() and not report(migrated, uid)["counts"]["searchable"]
+    with migrated.transaction() as db:
+        assert migrated.account(db, configured)["provider_cursor"] == "latest"
+
+
 def test_schedule_concurrent_manual_and_ordering(system):
     p, s, uid, sync, w = system
-    assert sync.step() and not sync.step() and not w.step()
+    s.choose(uid, "custom", "2024-12-31")
+    assert sync.step() and not w.step()
     assert p.calls == [("poll", "first", None, START)]
-    s.choose(uid, START - 100)
     with pytest.raises(Problem):
-        s.choose(uid, None)
-    p.history = [Change(str(i), "v", START - i) for i in [101, 100, 20, 40, 0]]
+        s.choose(uid, "new")
+    p.history = [Change(str(i), "v", START - i) for i in [86401, 86400, 20, 40, 0]]
     assert sync.step() and not sync.step()
-    assert p.calls[-1] == ("backfill", "first", START - 100, START)
+    assert p.calls[-1] == ("backfill", "first", START - 86400, START)
     assert w.step() and p.fetched == ["20"]
     p.now += 7 * 60
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -98,11 +261,11 @@ def test_schedule_concurrent_manual_and_ordering(system):
     assert not sync.step()
     while w.step():
         pass
-    assert p.fetched == ["20", "new", "40", "100"]
+    assert p.fetched == ["20", "new", "40", "86400"]
     p.now = START + 1019
     assert not sync.step()
     p.now += 1
-    assert sync.step() and p.calls[-1] == ("poll", "first", "next", START - 100)
+    assert sync.step() and p.calls[-1] == ("poll", "first", "next", START - 86400)
     assert report(s, uid)["coverage"] == "complete"
 
 
@@ -110,6 +273,8 @@ def test_schedule_concurrent_manual_and_ordering(system):
 def test_multiple_inboxes_and_reconnect(system, failure):
     p, s, uid, sync, w = system
     other = add(s, "second")
+    s.choose(uid, "new")
+    s.choose(other, "new")
     p.error = failure
     p.changes = [Change("same", "v", START + 1)]
     assert sync.step() and sync.step() and not sync.step()
@@ -148,7 +313,7 @@ def test_multiple_inboxes_and_reconnect(system, failure):
 
 def test_stale_recovery_and_removed_redelivery(system):
     p, s, uid, sync, w = system
-    s.choose(uid, START - 200)
+    s.choose(uid, "custom", "2024-12-31")
     p.changes = [Change("existing", "1", START)]
     sync.step()
     sync.step()
@@ -161,11 +326,11 @@ def test_stale_recovery_and_removed_redelivery(system):
     p.error = None
     p.changes = [
         Change("existing", "1", 0, True),
-        Change("old", "v", START - 201),
+        Change("old", "v", START - 86401),
         Change("eligible", "v", START - 150),
     ]
     sync.step()
-    assert p.calls[-1] == ("poll", "first", None, START - 200)
+    assert p.calls[-1] == ("poll", "first", None, START - 86400)
     assert w.step() and p.fetched == ["eligible"] and not w.step()
     p.changes = [Change("existing", "1", START)]
     s.trigger(uid)
@@ -175,7 +340,8 @@ def test_stale_recovery_and_removed_redelivery(system):
 
 def test_restart_fences_and_replay(system):
     p, s, uid, sync, w = system
-    page = Page([Change("1", "v", START)] * 2, "position", False)
+    s.choose(uid, "new")
+    page = Page([Change("1", "v", START + 0.1)] * 2, "position", False)
     with s.transaction(True) as db:
         db.execute("""CREATE TRIGGER fault BEFORE UPDATE OF provider_cursor ON mail_sync_state
                       BEGIN SELECT RAISE(ABORT,'interrupted'); END""")
@@ -227,7 +393,8 @@ def test_restart_fences_and_replay(system):
 
 def test_exhausted_failure_replacement_and_forgotten_claim(system):
     p, s, uid, sync, w = system
-    p.changes = [Change("one", "1", START), Change("two", "1", START + 1)]
+    s.choose(uid, "new")
+    p.changes = [Change("one", "1", START + 0.1), Change("two", "1", START + 1)]
     sync.step()
     p.error = "transient"
     assert w.step()
@@ -242,7 +409,7 @@ def test_exhausted_failure_replacement_and_forgotten_claim(system):
     assert len(rows(s)) == 2
     assert report(s, uid)["counts"]["failed"] == 1
     p.error = None
-    p.changes = [Change("one", "2", START)]
+    p.changes = [Change("one", "2", START + 0.1)]
     sync.step()
     job = w.claim()
     with pytest.raises(ProcessingError):
@@ -255,7 +422,7 @@ def test_exhausted_failure_replacement_and_forgotten_claim(system):
         )
     w.fail(job, "permanent")
     assert rows(s, "search_views") == initial
-    p.changes = [Change("one", "3", START)]
+    p.changes = [Change("one", "3", START + 0.1)]
     s.trigger(uid)
     sync.step()
     job = w.claim()
@@ -270,8 +437,8 @@ def test_exhausted_failure_replacement_and_forgotten_claim(system):
 
 def test_failing_poll_is_not_cleared_by_successful_backfill(system):
     p, s, uid, sync, _ = system
+    s.choose(uid, "last_30_days")
     assert sync.step()
-    s.choose(uid, START - 10)
     s.trigger(uid)
     p.error = "permanent"
     assert sync.step()
@@ -284,30 +451,31 @@ def test_failing_poll_is_not_cleared_by_successful_backfill(system):
 
 
 def test_outlook_expands_delta_scope_on_next_poll(system):
-    p, s, _, sync, _ = system
+    p, s, first, sync, _ = system
+    s.choose(first, "new")
     sync.step()
     s.link(
         Grant("outlook", "work", "tenant:user", "work@example.org", "work", None, None)
     )
-    sync.step()
     with s.transaction() as db:
         uid = db.execute(
             "SELECT id FROM mail_accounts WHERE provider='outlook'"
         ).fetchone()[0]
-    s.choose(uid, START - 1000)
+    s.choose(uid, "last_30_days")
+    sync.step()
     sync.step()
     s.trigger(uid)
     sync.step()
-    assert p.calls[-1] == ("poll", "work", None, START - 1000)
+    assert p.calls[-1] == ("poll", "work", None, START - 30 * 86400)
     s.trigger(uid)
     sync.step()
-    assert p.calls[-1] == ("poll", "work", "latest", START - 1000)
+    assert p.calls[-1] == ("poll", "work", "latest", START - 30 * 86400)
 
 
 def test_removed_before_first_publication_after_restart(system):
     provider, store, account, scheduler, old_worker = system
-    store.choose(account, None)
-    provider.changes = [Change("vanished", "v", START)]
+    store.choose(account, "new")
+    provider.changes = [Change("vanished", "v", START + 0.1)]
     assert scheduler.step()
     abandoned = old_worker.claim()
     assert abandoned and not rows(store, "message_revisions")
@@ -355,10 +523,15 @@ def test_removed_before_first_publication_after_restart(system):
 
 def test_cleanup_migration_and_atomic_receipt(system):
     provider, store, account, scheduler, worker = system
-    provider.changes = [Change("one", "v", START), Change("two", "v", START)]
+    store.choose(account, "new")
+    provider.changes = [Change("one", "v", START + 1), Change("two", "v", START + 1)]
     assert scheduler.step() and worker.step() and worker.step()
     ids = [row["id"] for row in rows(store, "messages")]
     with store.transaction(True) as db:
+        db.execute("DROP VIEW eligible_messages")
+        db.execute("ALTER TABLE mail_sync_state DROP COLUMN activated_at")
+        db.execute("ALTER TABLE mail_sync_state DROP COLUMN import_mode")
+        db.execute("ALTER TABLE mail_sync_state DROP COLUMN release_since")
         db.execute("DROP TABLE cleanup_receipts")
         db.execute("PRAGMA user_version=1")
     migrated = Database(store.path)

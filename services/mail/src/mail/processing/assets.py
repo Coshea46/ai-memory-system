@@ -1,6 +1,7 @@
 """Explicit asset installation. Imported code never initiates a download."""
 
 import hashlib
+import os
 from pathlib import Path
 
 from .records import SetupError
@@ -25,6 +26,17 @@ ASSETS = {
         "1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
     ),
 }
+
+
+def cpu_threads() -> int:
+    """Shared CPU budget for each of the two local inference runtimes."""
+    try:
+        value = int(os.getenv("MAIL_CPU_THREADS", "2"))
+        if 1 <= value <= 16:
+            return value
+    except ValueError:
+        pass
+    raise SetupError("MAIL_CPU_THREADS must be an integer between 1 and 16")
 
 
 def check_assets(directory: Path, verify: bool = False) -> None:

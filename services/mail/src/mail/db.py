@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 class Problem(Exception):
@@ -87,7 +87,7 @@ class Database:
                     (grant.address, grant.credential_ref, row["id"]),
                 )
                 db.execute(
-                    """UPDATE mail_sync_state SET status='ready', requested=1,
+                    """UPDATE mail_sync_state SET status='ready', requested=(activated_at IS NOT NULL),
                            blocked_until=0, last_error_code=NULL, failures=0,
                            fence=fence+1, lease_until=NULL, active=NULL WHERE account_id=?""",
                     (row["id"],),
@@ -110,9 +110,16 @@ class Database:
                 ),
             )
             db.execute(
-                "INSERT INTO mail_sync_state(account_id,next_sync_at) VALUES (?,?)",
-                (uid, now + self.interval),
+                "INSERT INTO mail_sync_state(account_id,next_sync_at,requested) VALUES (?,0,0)",
+                (uid,),
             )
+
+    def account_id(self, grant):
+        with self.transaction() as db:
+            return db.execute(
+                "SELECT id FROM mail_accounts WHERE provider=? AND provider_account_id=?",
+                (grant.provider, grant.identity),
+            ).fetchone()[0]
 
     @staticmethod
     def account(db, account_id):
@@ -125,21 +132,57 @@ class Database:
             raise Problem(404, "unknown_account")
         return row
 
-    def choose(self, account_id, since):
+    def choose(self, account_id, mode, date=None):
+        """Confirm one immutable scope, measured from this transaction's clock."""
         with self.transaction(True) as db:
             row = self.account(db, account_id)
-            if row["import_state"] != "unselected":
-                raise Problem(409, "already_selected")
-            if since is not None and not 0 <= since < row["connected_at"]:
+            now = self.clock()
+            since = None
+            if mode == "custom":
+                try:
+                    start = datetime.strptime(date, "%Y-%m-%d").replace(tzinfo=UTC)
+                    since = start.timestamp()
+                    if start.date().isoformat() != date or not 0 <= since <= now:
+                        raise ValueError
+                except (ValueError, TypeError):
+                    raise Problem(422, "invalid_range") from None
+            elif date is not None or mode not in ("new", "last_30_days"):
                 raise Problem(422, "invalid_range")
+            elif mode == "last_30_days":
+                since = now - 30 * 86400
+            if row["activated_at"] is not None:
+                if row["import_mode"] == mode and (
+                    mode != "custom" or row["since"] == since
+                ):
+                    return
+                raise Problem(409, "already_selected")
+            if row["status"] == "reconnect_required":
+                raise Problem(409, "reconnect_required")
             db.execute(
-                "UPDATE mail_sync_state SET since=?,import_state=? WHERE account_id=?",
-                (since, "complete" if since is None else "pending", account_id),
+                """UPDATE mail_sync_state SET activated_at=?,import_mode=?,since=?,import_state=?,
+                   release_since=?,requested=1,next_sync_at=?,failures=0 WHERE account_id=?""",
+                (
+                    now,
+                    mode,
+                    since,
+                    "complete" if since is None else "pending",
+                    now if since is not None else None,
+                    now + self.interval,
+                    account_id,
+                ),
+            )
+            # Legacy unfinished work from before confirmation is historical.
+            db.execute(
+                """UPDATE processing_jobs SET priority=0 WHERE message_id IN
+                   (SELECT id FROM messages WHERE account_id=? AND received_at<?)""",
+                (account_id, now),
             )
 
     def trigger(self, account_id):
         with self.transaction(True) as db:
             row = self.account(db, account_id)
+            if row["activated_at"] is None:
+                raise Problem(409, "setup_required")
             if row["status"] == "reconnect_required":
                 raise Problem(409, "reconnect_required")
             if row["requested"] or row["active"]:
@@ -190,7 +233,7 @@ class Database:
             count(*) FILTER (WHERE processing_status='failed') failed,
             count(*) FILTER (WHERE r.partial=1 OR (? AND r.summary_partial=1) OR source_state='unconfirmed'
                   OR (source_state='removed' AND published_revision_id IS NULL)) partial
-            FROM messages m LEFT JOIN message_revisions r ON r.id=m.published_revision_id
+            FROM eligible_messages m LEFT JOIN message_revisions r ON r.id=m.published_revision_id
             WHERE m.account_id=?""",
                 (version, version, summaries, account_id),
             ).fetchone()
@@ -224,6 +267,7 @@ class Database:
                 "address",
                 "display_name",
                 "import_state",
+                "import_mode",
                 "status",
             )
         }
@@ -232,9 +276,35 @@ class Database:
             "last_success_at",
             "next_sync_at",
             "connected_at",
+            "activated_at",
             "since",
         ):
             result[k] = iso(row[k])
+        if row["activated_at"] is None:
+            result["next_sync_at"] = None
+        if row["status"] == "reconnect_required":
+            phase = "reconnect_required"
+        elif row["activated_at"] is None:
+            phase = "pending"
+        elif (
+            row["status"] in ("failed", "resync_required")
+            or row["import_state"] == "failed"
+        ):
+            phase = "failed"
+        elif row["requested"] or row["active"] == "poll":
+            phase = "checking"
+        elif rebuilding or counts["pending"]:
+            phase = "processing"
+        elif row["import_state"] != "complete" or row["last_success_at"] is None:
+            phase = "checking"
+        elif counts["failed"]:
+            phase = "failed"
+        else:
+            phase = "ready"
         return dict(
-            result, error_code=row["last_error_code"], counts=counts, coverage=coverage
+            result,
+            error_code=row["last_error_code"],
+            counts=counts,
+            coverage=coverage,
+            sync_phase=phase,
         )

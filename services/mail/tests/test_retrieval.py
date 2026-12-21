@@ -4,12 +4,12 @@ import secrets
 
 import numpy as np
 import pytest
-from mail.app import Open, Search
+from mail.app import Open, Proof, Search
 from mail.db import Database, Problem
 from mail.policy import DEFAULT, Taxonomy, rebuild_one
 from mail.processing import Evidence, Revision, Segment, Span
 from mail.providers import Change, Grant, Page
-from mail.retrieval import Retrieval
+from mail.retrieval import Retrieval, owner_messages
 from mail.sync import Scheduler
 from mail.worker import Worker
 
@@ -73,13 +73,12 @@ def inbox(tmp_path):
     access = Retrieval(store, secrets.token_urlsafe(), encoder, path)
     ids = []
     for name in ("primary", "excluded"):
-        store.link(
-            Grant("gmail", "main", name, name + "@example.org", name, name, None)
-        )
+        grant = Grant("gmail", "main", name, name + "@example.org", name, name, None)
+        store.link(grant)
+        store.choose(store.account_id(grant), "new")
         claim = sync.claim()
         uid = claim["id"]
         ids.append(uid)
-        store.choose(uid, None)
         page = Page([Change(str(i), "v", store.clock()) for i in range(4)], "ok", False)
         sync.commit(claim, page)
         while job := worker.claim():
@@ -129,6 +128,62 @@ def inbox(tmp_path):
 
 def search(access, grant, q="primary", **options):
     return access.search(Search(**grant, arguments={"query": q, **options}))
+
+
+def test_queued_provider_revision_invalidates_search_and_open_proofs(inbox):
+    store, reader, grant, ids, _path = inbox
+    result = search(reader, grant)
+    request = Open(**grant, arguments={"ref": result["results"][0]["ref"]})
+    original = reader.open(request)
+    proofs = [Proof.model_validate(reply["_proof"]) for reply in (result, original)]
+    assert all(reader.current(proof) for proof in proofs)
+
+    with store.transaction() as db:
+        mid = db.execute(
+            "SELECT provider_message_id FROM messages WHERE id=?",
+            (proofs[1].sources[0].message_id,),
+        ).fetchone()[0]
+    store.trigger(ids[0])
+    scheduler = Scheduler(store, None)
+    scheduler.commit(
+        scheduler.claim(),
+        Page([Change(mid, "private-version", store.clock())], "newer", False),
+    )
+    assert not any(reader.current(proof) for proof in proofs)
+    # Existing permitted text remains available until its replacement publishes,
+    # but requires a fresh lookup and, if enabled, another approval.
+    latest = reader.open(request)
+    assert latest["excerpts"] == original["excerpts"]
+    assert "private-version" not in str(latest) + str(search(reader, grant))
+    assert reader.current(Proof.model_validate(latest["_proof"]))
+
+
+def test_cleanup_filter_is_owner_visible_inbox_scoped_and_paged(inbox):
+    store, _reader, _grant, ids, path = inbox
+    with store.transaction(True) as db:
+        db.execute("""INSERT INTO sensitivity_spans(segment_id,start_offset,end_offset,category,detector)
+            SELECT id,10,16,'never','test' FROM text_segments WHERE kind='subject'""")
+        db.execute("UPDATE message_revisions SET indexed_version=NULL")
+    # Filtering under an outdated index still respects the current policy.
+    for rebuilt in (False, True):
+        if rebuilt:
+            while rebuild_one(store, Taxonomy.load(path), TestEncoder()):
+                pass
+        for hidden in ("clinic", "automobile", "neverword"):
+            assert owner_messages(store, ids[0], 0, 10, path, hidden) == {
+                "total": 0,
+                "messages": [],
+            }
+        first = owner_messages(store, ids[0], 0, 1, path, "PLANS")
+        rest = owner_messages(store, ids[0], 1, 10, path, "plans")
+        assert first["total"] == rest["total"] == 4
+        page = first["messages"] + rest["messages"]
+        assert page == owner_messages(store, ids[0], 0, 10, path)["messages"]
+        assert {entry["subject"] for entry in page} == {"Plans for [hidden]"}
+        assert not {entry["id"] for entry in page}.intersection(
+            entry["id"]
+            for entry in owner_messages(store, ids[1], 0, 10, path)["messages"]
+        )
 
 
 def test_exact_semantic_metadata_scoping_and_pagination(inbox):
@@ -283,12 +338,10 @@ def test_search_order_and_counts_are_independent_of_excluded_material(
     policy = Taxonomy.load()
 
     def connect(name):
-        store.link(
-            Grant("gmail", "main", name, name + "@example.org", name, name, None)
-        )
-        claim = scheduler.claim()
-        store.choose(claim["id"], None)
-        return claim
+        grant = Grant("gmail", "main", name, name + "@example.org", name, name, None)
+        store.link(grant)
+        store.choose(store.account_id(grant), "new")
+        return scheduler.claim()
 
     def publish(claim, version, texts, summaries=False):
         changes = [Change(str(i), version, store.clock()) for i in range(len(texts))]

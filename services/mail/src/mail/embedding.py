@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .processing import SetupError
+from .processing.assets import cpu_threads
 
 MODEL = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 FILES = {
@@ -48,7 +49,7 @@ class MiniLM:
         for name, (_, digest) in FILES.items():
             verify(directory / name, digest)
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 2
+        opts.intra_op_num_threads = cpu_threads()
         opts.inter_op_num_threads = 1
         self.model = ort.InferenceSession(
             str(directory / "minilm.onnx"), opts, providers=["CPUExecutionProvider"]

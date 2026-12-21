@@ -1,11 +1,15 @@
 services:
   gateway:
-    build: services/gateway
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:${GATEWAY_PORT:-8080}:8000"
+    # Private listeners live only on this network namespace's loopback.
+    read_only: true
     environment:
-      GATEWAY_ORIGIN: ${GATEWAY_ORIGIN:-https://localhost}
+      GATEWAY_ORIGIN: ${GATEWAY_ORIGIN:-}
+      GATEWAY_MCP_ORIGIN: ${GATEWAY_MCP_ORIGIN:-}
+      GATEWAY_OWNER_LOGIN: ${GATEWAY_OWNER_LOGIN:-}
     volumes:
       - gateway-data:/data
     secrets: [gateway_auth, mail_secret]
@@ -23,6 +27,9 @@ services:
     build: services/mail
     restart: unless-stopped
     environment:
+      OMP_NUM_THREADS: ${MAIL_OMP_THREADS:-2}
+      OPENBLAS_NUM_THREADS: ${MAIL_BLAS_THREADS:-1}
+      MAIL_CPU_THREADS: ${MAIL_CPU_THREADS:-2}
       MAIL_INTERVAL: ${MAIL_INTERVAL:-600}
       MAIL_TAXONOMY: /config/taxonomy.yaml
     volumes:
