@@ -4,6 +4,14 @@ Mail ingests messages from Gmail and Outlook and prepares searchable excerpts an
 
 This document describes the target implementation. A local Microsoft Graph test verified delegated access to message metadata in the owner's university mailbox. It did not verify unattended synchronisation or approval for ongoing ingestion.
 
+## Connecting inboxes
+
+A fresh installation has no connected inboxes. The owner connects Gmail or Outlook through the private dashboard. The dashboard calls Gateway's owner-only HTTP API; Mail handles provider access and protected credential storage. The owner signs in on the provider's consent page. Connecting an inbox does not grant an assistant access to it.
+
+Mail supports multiple inboxes per provider. Each has its own verified provider identity, credentials, sync state and schedule. Reconnecting must renew the same account without resetting its sync position. A Microsoft registration configured for a single tenant is restricted to that tenant; the restriction does not apply to other registrations or to Mail's account model.
+
+During setup, the dashboard asks how far back to import for each inbox. Mail records the selection and does not start historical backfill before the owner chooses a range.
+
 ## Synchronisation and job scheduling
 
 ![Provider sync and initial import feed the persistent priority queue that the Mail worker consumes](./diagram-images/mail-sync-queue.svg)
@@ -24,7 +32,7 @@ flowchart LR
 
 </details>
 
-Mail checks connected inboxes every 5–10 minutes. The owner can trigger a check through **Sync now** in the dashboard. A manual check resets the polling interval from the time of the trigger. If the interval is ten minutes and the owner triggers a check after seven minutes, the next scheduled check is ten minutes after that trigger.
+Mail checks connected inboxes on a configurable 5–10 minute interval. The owner can trigger a check through **Sync now** in the dashboard. A manual check resets the polling interval from the time of the trigger. If the interval is ten minutes and the owner triggers a check after seven minutes, the next scheduled check is ten minutes after that trigger.
 
 Mail does not run concurrent syncs for the same account. New arrivals take priority over the initial import; historical messages are queued in reverse chronological order. The worker completes its current job before taking a higher-priority job. Queue entries contain provider message references rather than raw message data.
 
@@ -78,11 +86,19 @@ Validate file types before parsing. Bound the amount of work per file and do not
 The cleaned message is the common input for passage selection and sensitivity classification. Both operate on the same text revision.
 
 - Qwen selects verbatim passages and any context necessary to interpret them. It does not replace the selected passages with a list of extracted facts.
-- Presidio detects sensitive entities. A separate Qwen pass identifies contextual sensitivity that may span a clause or passage.
+- Presidio detects sensitive entities. A separate Qwen pass identifies contextual sensitivity that may span a clause or passage. It can add restrictions but cannot clear a Presidio finding.
 - Application code resolves the text identified by Qwen against the source. If the source match is ambiguous, do not assign an offset by guesswork.
-- Preserve overlapping annotations. Where they overlap, apply the stricter restriction to the shared characters and evaluate the remaining characters independently.
+- Preserve overlapping annotations. Where they overlap, apply the stricter restriction to the shared characters and evaluate the remaining characters independently. Render denied ranges with placeholders. Withhold passages whose sensitivity or location cannot be resolved reliably.
 
-Mail owns a YAML mapping from its categories to the shared privacy tiers. Store category labels with the annotations rather than storing only the resolved tier. Changing a mapping can change disclosure without rerunning message parsing. The never-disclose category cannot be overridden by a routine tier change.
+Mail owns a YAML mapping from its categories to the shared privacy tiers. Store category labels with the annotations rather than storing only the resolved tier. Changing a mapping can change disclosure without rerunning message parsing. The never-disclose category cannot be overridden by a routine tier change. Tiers 1–3 are cumulative ceilings, not grants to an inbox. Context can raise a restriction. Unknown categories or invalid policy configuration must not widen access.
+
+| Level | Accepted Mail defaults |
+| --- | --- |
+| 0 | Hide all flagged content; this is a request setting, not a sensitive-data category. |
+| 1 | Routine details such as deadlines, ordinary meeting times, course codes and public venue names, where context is also low sensitivity. |
+| 2 | Names, direct email addresses, phone numbers, private meeting details, application status and student or employee IDs. |
+| 3 | Health and medical appointments, financial balances or invoices, home addresses, full dates of birth, government IDs, and legal or disciplinary matters. |
+| Never disclose | Passwords, verification/recovery codes, API keys, tokens, full payment card or bank account numbers, and links that grant access by themselves. |
 
 ### Summary generation
 
@@ -98,7 +114,9 @@ Processing failures are recorded against the affected message or attachment. Unr
 
 Provider credentials and sync state are scoped to each account. Restarting Mail does not require a new sign-in while those credentials remain valid. If a provider rejects a grant, the owner reconnects that account in the dashboard. Other connected accounts continue to sync.
 
-Deleting a provider message does not delete a memory independently retained in Chat Records. Its source is marked unavailable. The owner can remove retained memories through the dashboard or an explicit assistant request.
+Deleting a provider message marks its source unavailable. Mail retains its published excerpts, summary and existing sensitivity restrictions. This does not delete an independently saved memory in Chat Records.
+
+The owner can explicitly remove Mail’s retained material through the private dashboard. Gateway exposes this as an owner-only action. Remove the selected content and its dependent search entries, and prevent pending work or later sync from restoring it. Mail cleanup does not delete the original provider email or a separately saved memory. Saved memories have a separate owner-directed removal action in Chat Records.
 
 ## Search and retrieval
 
@@ -109,12 +127,15 @@ Gateway authenticates the assistant and supplies the current account scope and t
 | Search | Accepts a query and optional account, sender and date filters. If no account is specified, searches the inboxes available to the caller. Returns permitted previews and references. |
 | Open result | Rechecks the current access scope and returns permitted excerpts, plus summary statements if summaries are enabled. |
 
-Search combines keyword matching and local semantic similarity. Build embeddings from the text permitted at the applicable tier. Restricted content must not affect result membership, ranking, counts or previews. If summary access is disabled, summary text is excluded from matching. A search uses published records; it does not fetch messages from providers or run Qwen.
+Search combines keyword matching and local semantic similarity. Build embeddings from the text permitted at the applicable tier. Restricted content must not affect result membership, ranking, counts or previews. If summary access is disabled, summary text is excluded from matching. Unauthorised inboxes and disabled summaries must not affect results indirectly through candidate selection or shared ranking statistics. Search uses published records; it does not fetch messages from providers or run Qwen.
+
+Invalidate derived views when the taxonomy changes. Use only the current permitted view; if semantic coverage is rebuilding, report limited coverage or use current permitted keyword results. Report stale, partial or unavailable coverage where relevant rather than returning a misleading empty result.
+
+The keyword index and precomputed embeddings are required search data, not a query-result cache. Do not add a result cache or Redis up front. Measure search latency on the Pi and profile any bottleneck before considering a cache.
 
 ## Open decisions
 
-- Default range for the initial import and retention of Mail excerpts after provider deletion.
-- Exact API field names, database schema and parsing and embedding libraries.
+- Exact HTTP fields, physical SQLite migrations, and choice of parsing and embedding libraries. See the [Mail schema reference](mail-schema.md) for the logical data model.
 
 ## References
 
