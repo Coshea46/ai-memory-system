@@ -1,2 +1,50 @@
-# Service definitions will be added as each service becomes runnable.
-services: {}
+services:
+  gateway:
+    build: services/gateway
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8000"
+    environment:
+      GATEWAY_ORIGIN: ${GATEWAY_ORIGIN:-https://localhost}
+    volumes:
+      - gateway-data:/data
+    secrets: [gateway_auth, mail_secret]
+    depends_on:
+      mail:
+        condition: service_healthy
+    healthcheck: &health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  mail:
+    build: services/mail
+    restart: unless-stopped
+    environment:
+      MAIL_INTERVAL: ${MAIL_INTERVAL:-600}
+      MAIL_TAXONOMY: /config/taxonomy.yaml
+    volumes:
+      - mail-data:/data
+      - mail-grants:/grants
+      - ${MAIL_MODELS_DIR:-./data/models}:/models:ro
+      - ${MAIL_CONFIG_DIR:-./services/mail/src/mail/config}:/config:ro
+    secrets: [mail_secret, registrations]
+    healthcheck: *health
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp:size=192m,mode=1777
+volumes:
+  gateway-data:
+  mail-data:
+  mail-grants:
+secrets:
+  gateway_auth:
+    file: ./secrets/gateway_auth.json
+  mail_secret:
+    file: ./secrets/mail_secret
+  registrations:
+    file: ./secrets/registrations.json

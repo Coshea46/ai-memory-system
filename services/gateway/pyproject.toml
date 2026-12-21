@@ -1,1 +1,21 @@
-# Scaffold only. Add package metadata and dependencies with the service implementation.
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "astra-gateway"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.168.3",
+    "httpx==0.28.1",
+    "pydantic>=2.12,<3",
+    "uvicorn==0.58.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=1"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"
