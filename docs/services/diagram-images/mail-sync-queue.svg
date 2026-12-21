@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="579" viewBox="0 0 1280 579" role="img"><title>Mail sync and job queue</title><defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" fill="none" stroke="#34362e" opacity=".4" stroke-width=".8"/></pattern><marker id="a" markerWidth="7" markerHeight="7" refX="6.5" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#d98639"/></marker></defs>
+<rect x="0" y="0" width="1280" height="579" fill="#11120f" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1280" height="579" fill="url(#grid)" stroke="none" stroke-width="1.5"/>
+<rect x="40" y="32" width="7" height="7" fill="#d98639" stroke="none" stroke-width="1.5"/>
+<text x="57" y="41" fill="#d98639" font-size="15" font-weight="500" font-family="DejaVu Sans Mono">MAIL / 01</text>
+<text x="38" y="96" fill="#f2f1eb" font-size="46" font-weight="700" font-family="DejaVu Sans">Mail sync and job queue</text>
+<path d="M40 115 H1240" stroke="#34362e" stroke-width="1.3"/>
+<path d="M235 201 H308 V260 H380" fill="none" stroke="#d98639" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#a)"/>
+<path d="M235 333 H308 V281 H380" fill="none" stroke="#d98639" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#a)"/>
+<path d="M630 273 H726" fill="none" stroke="#d98639" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#a)"/>
+<path d="M630 436 H765 V306" fill="none" stroke="#d98639" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#a)"/>
+<path d="M987 273 H1031" fill="none" stroke="#d98639" stroke-width="2.5" stroke-linejoin="round"  marker-end="url(#a)"/>
+<path d="M1140 314 V408 H856 V314" fill="none" stroke="#d98639" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<rect x="40" y="164" width="195" height="75" fill="#191a16" stroke="#6c6e62" stroke-width="1.5"/>
+<text x="55" y="198" fill="#f2f1eb" font-size="21" font-weight="700" font-family="DejaVu Sans">Scheduled poll</text>
+<text x="55" y="220" fill="#c3c5bb" font-size="13" font-weight="400" font-family="DejaVu Sans">Every 5–10 minutes</text>
+<rect x="40" y="295" width="195" height="75" fill="#191a16" stroke="#6c6e62" stroke-width="1.5"/>
+<text x="55" y="329" fill="#f2f1eb" font-size="21" font-weight="700" font-family="DejaVu Sans">Sync now</text>
+<text x="55" y="351" fill="#c3c5bb" font-size="13" font-weight="400" font-family="DejaVu Sans">Resets the poll timer</text>
+<rect x="380" y="233" width="250" height="81" fill="#191a16" stroke="#6c6e62" stroke-width="1.5"/>
+<text x="395" y="267" fill="#f2f1eb" font-size="21" font-weight="700" font-family="DejaVu Sans">Check for changes</text>
+<text x="395" y="289" fill="#c3c5bb" font-size="13" font-weight="400" font-family="DejaVu Sans">Read-only provider APIs</text>
+<rect x="380" y="397" width="250" height="78" fill="#191a16" stroke="#6c6e62" stroke-width="1.5"/>
+<text x="395" y="431" fill="#f2f1eb" font-size="21" font-weight="700" font-family="DejaVu Sans">Initial import</text>
+<text x="395" y="453" fill="#c3c5bb" font-size="13" font-weight="400" font-family="DejaVu Sans">Newest historical mail first</text>
+<rect x="726" y="233" width="261" height="81" fill="#d98639" stroke="#d98639" stroke-width="1.5"/>
+<text x="741" y="267" fill="#1a1c17" font-size="20" font-weight="700" font-family="DejaVu Sans">Persistent job queue</text>
+<text x="741" y="289" fill="#1a1c17" font-size="13" font-weight="400" font-family="DejaVu Sans">Fresh mail ahead of backfill</text>
+<rect x="1031" y="233" width="207" height="81" fill="#191a16" stroke="#6c6e62" stroke-width="1.5"/>
+<text x="1046" y="267" fill="#f2f1eb" font-size="21" font-weight="700" font-family="DejaVu Sans">Mail worker</text>
+<text x="1046" y="289" fill="#c3c5bb" font-size="13" font-weight="400" font-family="DejaVu Sans">Process one email</text>
+<text x="944" y="400" fill="#c3c5bb" font-size="14" font-weight="500" font-family="DejaVu Sans Mono">Retry interrupted job</text>
+<text x="40" y="530" fill="#c3c5bb" font-size="16" font-weight="400" font-family="DejaVu Sans Mono">The queue stores message references, not raw MIME. A new arrival does not interrupt work in progress.</text>
+</svg>
