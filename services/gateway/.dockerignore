@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!src
+src/*
+!src/gateway
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,19 @@
+name: Mail
+on:
+  pull_request:
+    paths: ["services/mail/**", "services/gateway/**", "tests/integration/**", "compose.yaml", "pytest.ini", ".github/workflows/mail.yml"]
+  push:
+    paths: ["services/mail/**", "services/gateway/**", "tests/integration/**", "compose.yaml", "pytest.ini", ".github/workflows/mail.yml"]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install './services/mail[test]' './services/gateway[test]'
+      - run: python -m pytest -q
+      - run: docker compose config -q

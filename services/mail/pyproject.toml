@@ -1,1 +1,23 @@
-# Scaffold only. Add package metadata and dependencies with the service implementation.
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "astra-mail"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.168.3", "uvicorn==0.58.0", "httpx==0.28.1", "cryptography==51.0.1",
+    "PyYAML==6.0.5", "numpy==2.4.6", "onnxruntime==1.32.0", "tokenizers==0.22.2",
+    "pypdfium2==5.15.2", "defusedxml==0.7.1", "icalendar==7.3.3", "beautifulsoup4==4.15.0",
+]
+
+[project.optional-dependencies]
+worker = ["presidio-analyzer==2.2.366", "spacy==3.8.21", "llama-cpp-python==0.3.38"]
+test = ["pytest>=8", "reportlab>=4"]
+
+[tool.setuptools.package-data]
+mail = ["*.sql", "config/*.yaml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

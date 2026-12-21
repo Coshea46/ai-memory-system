@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!src
+!src/mail
+src/**/*.pyc
+src/**/__pycache__
+src/*.egg-info
