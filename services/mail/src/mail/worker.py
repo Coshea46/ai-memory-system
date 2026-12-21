@@ -119,6 +119,7 @@ class Worker:
             exhausted = db.execute(
                 """UPDATE processing_jobs SET status='failed',last_error_code='lease_expired',
                 lease_expires_at=NULL WHERE status='processing' AND attempts>=? AND lease_expires_at<=?
+                AND EXISTS (SELECT 1 FROM eligible_messages WHERE id=processing_jobs.message_id)
                 RETURNING message_id""",
                 (ATTEMPTS, now),
             ).fetchall()
@@ -127,11 +128,12 @@ class Worker:
             )
             row = db.execute(
                 """SELECT j.id,m.provider_message_id,m.account_id,a.credential_ref
-                FROM processing_jobs j JOIN messages m ON j.message_id=m.id
+                FROM processing_jobs j JOIN eligible_messages m ON j.message_id=m.id
                 JOIN mail_accounts a ON a.id=m.account_id JOIN mail_sync_state s ON a.id=s.account_id
                 WHERE ((j.status IN ('queued','retry') AND j.next_attempt_at<=?)
                  OR (j.status='processing' AND j.lease_expires_at<=?))
                  AND s.status!='reconnect_required' AND s.blocked_until<=?
+                 AND (s.release_since IS NULL OR m.received_at>=s.release_since OR s.import_state='failed')
                  AND m.current_version=j.requested_revision AND m.source_state!='removed'
                 ORDER BY j.priority DESC,m.received_at DESC,j.id LIMIT 1""",
                 (now, now, now),
@@ -153,7 +155,8 @@ class Worker:
         return (
             db.execute(
                 """SELECT 1 FROM processing_jobs WHERE id=? AND message_id=? AND fence=?
-             AND status='processing' AND lease_expires_at>?""",
+             AND status='processing' AND lease_expires_at>?
+             AND EXISTS (SELECT 1 FROM eligible_messages WHERE id=processing_jobs.message_id)""",
                 (job["id"], job["message_id"], job["fence"], self.store.clock()),
             ).fetchone()
             is not None

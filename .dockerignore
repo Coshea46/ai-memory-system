@@ -1,0 +1,11 @@
+# Gateway builds from the repository root. Keep secrets, data and unrelated
+# services out of its build context even on a configured installation.
+**
+!services/gateway/pyproject.toml
+!services/gateway/src/gateway/**/*.py
+!apps/dashboard/src/**/*.js
+!apps/dashboard/src/**/*.css
+!apps/dashboard/src/**/*.html
+!apps/dashboard/src/**/*.svg
+!apps/dashboard/src/**/*.txt
+!apps/dashboard/src/**/*.woff2

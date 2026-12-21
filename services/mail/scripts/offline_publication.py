@@ -27,12 +27,13 @@ class Input:
 
 def run(models, folder):
     db = Database(folder / "synthetic.sqlite")
-    db.link(
-        Grant("gmail", "demo", "synthetic", "test@example.org", "test", "Demo", None)
+    grant = Grant(
+        "gmail", "demo", "synthetic", "test@example.org", "test", "Demo", None
     )
+    db.link(grant)
+    db.choose(db.account_id(grant), "new")
     discovery = Scheduler(db, None)
     claim = discovery.claim()
-    db.choose(claim["id"], None)
     discovery.commit(claim, Page([Change("delivery", "1", db.clock())], "seen", False))
     encoder = MiniLM(models)
     worker = Worker(db, Input(), Processor.load(models), encoder)

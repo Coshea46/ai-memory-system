@@ -159,6 +159,7 @@ async def test_mail_dashboard_and_mcp(tmp_path, caplog):
         {"reader": secrets.token_urlsafe()},
         secrets.token_urlsafe(),
         tmp_path / "gateway.db",
+        mode="test",
     )
     secret = secrets.token_urlsafe()
     registration = tmp_path / "registration.json"
@@ -224,9 +225,14 @@ async def test_mail_dashboard_and_mcp(tmp_path, caplog):
 
         assert await accounts() == []
         assert not poller.step() and not worker.step() and not gmail.calls
-        assert await authorize_inbox(client) == "/?mail=connected"
+        redirect = await authorize_inbox(client)
+        assert [path.rsplit("/", 1)[-1] for path in gmail.calls] == [
+            "token",
+            "userinfo",
+        ]
         (inbox,) = await accounts()
         account = inbox["id"]
+        assert redirect == f"/?mail=connected&account={account}"
         path = f"{BASE}/accounts/{account}"
         assert inbox["address"] == "primary@example.org"
         assert (
@@ -247,13 +253,27 @@ async def test_mail_dashboard_and_mcp(tmp_path, caplog):
         settings = await client.get(BASE + "/access")
         assert settings.json()["integrations"][0]["account_ids"] == []
 
+        assert not poller.step() and not worker.step()
+        assert (await client.post(path + "/sync", headers=ADMIN)).status_code == 409
+        assert (
+            await client.put(
+                BASE + "/access/reader",
+                json={"account_ids": [account], "tier": 0, "summaries": False},
+                headers=ADMIN,
+            )
+        ).status_code == 409
+        assert len(gmail.calls) == 2
+        now += 0.5
+        assert (
+            await client.put(path + "/import", json={"mode": "new"}, headers=ADMIN)
+        ).status_code == 200
         now += 2
         assert poller.step() and not poller.step()
         (inbox,) = await accounts()
         assert inbox["last_success_at"] and inbox["coverage"] == "partial"
         assert inbox["counts"]["pending"] == 1 and inbox["counts"]["searchable"] == 0
         assert (
-            await client.put(path + "/import", json={"since": None}, headers=ADMIN)
+            await client.put(path + "/import", json={"mode": "new"}, headers=ADMIN)
         ).status_code == 200
         assert worker.step()
         (inbox,) = await accounts()

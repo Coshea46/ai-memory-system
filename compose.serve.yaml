@@ -1,0 +1,14 @@
+# Private deployment only. No host ports, auth keys or public Funnel.
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    network_mode: service:gateway
+    restart: unless-stopped
+    entrypoint: ["tailscaled"]
+    command: ["--tun=userspace-networking", "--state=/var/lib/tailscale/tailscaled.state", "--no-logs-no-support"]
+    volumes:
+      - tailnet:/var/lib/tailscale
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+volumes:
+  tailnet:

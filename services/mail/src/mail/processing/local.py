@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from .assets import QWEN, SPACY, WHEEL
+from .assets import QWEN, SPACY, WHEEL, cpu_threads
 from .records import ProcessingError, Source, Span
 
 PRESIDIO = {
@@ -154,12 +154,13 @@ class Qwen:
     def __init__(self, directory: Path):
         from llama_cpp import Llama
 
+        threads = cpu_threads()
         self.model = Llama(
             model_path=str(directory / QWEN),
             chat_format="chatml",
             n_ctx=8192,
-            n_threads=2,
-            n_threads_batch=2,
+            n_threads=threads,
+            n_threads_batch=threads,
             n_batch=256,
             n_gpu_layers=0,
             seed=0,

@@ -9,6 +9,9 @@ POLL_LEASE = 300
 
 
 def discover(db, account, change, now, historical):
+    boundary = account["activated_at"]
+    if boundary is None:
+        return
     account_id, key = account["id"], change.message_id
     if db.execute(
         "SELECT 1 FROM suppressed WHERE account_id=? AND digest=?",
@@ -23,17 +26,15 @@ def discover(db, account, change, now, historical):
         if old:
             remove_source(db, old["id"])
         return
-    floor = (
-        account["since"] if account["since"] is not None else account["connected_at"]
-    )
-    if change.received_at < floor or (
-        historical and change.received_at >= account["connected_at"]
-    ):
+    floor = account["since"] if account["since"] is not None else boundary
+    if change.received_at < floor or (historical and change.received_at >= boundary):
+        return
+    if account["import_mode"] == "new" and change.received_at <= boundary:
         return
     if (
         not historical
-        and change.received_at < account["connected_at"]
-        and not account["last_success_at"]
+        and change.received_at < boundary
+        and account["last_success_at"] is None
     ):
         return
     uid = old["id"] if old else uuid.uuid4().hex
@@ -73,7 +74,7 @@ def discover(db, account, change, now, historical):
         (
             uid,
             change.revision,
-            int(change.received_at >= account["connected_at"]),
+            int(change.received_at >= boundary),
             now,
             now,
         ),
@@ -103,7 +104,8 @@ class Scheduler:
             now = self.store.clock()
             row = db.execute(
                 """SELECT a.*,s.* FROM mail_accounts a JOIN mail_sync_state s ON a.id=s.account_id
-                WHERE s.status!='reconnect_required' AND s.blocked_until<=?
+                WHERE s.activated_at IS NOT NULL
+                  AND s.status!='reconnect_required' AND s.blocked_until<=?
                   AND (s.active IS NULL OR s.lease_until<=?)
                   AND (s.active IS NOT NULL OR s.requested OR s.next_sync_at<=?
                        OR s.import_state IN ('pending','running'))
@@ -115,9 +117,8 @@ class Scheduler:
             task = row["active"] or (
                 "poll" if row["requested"] or row["next_sync_at"] <= now else "backfill"
             )
-            # Graph binds the time filter into the delta link. When a later
-            # import choice widens the window, obtain a fresh delta baseline
-            # covering those older messages as well, including future removals.
+            # The first Graph delta covers only new arrivals. Refresh its
+            # baseline on the next poll to track imported sources as well.
             if (
                 task == "poll"
                 and row["provider"] == "outlook"
@@ -158,10 +159,10 @@ class Scheduler:
                     claim["credential_ref"],
                     claim["import_cursor"],
                     claim["since"],
-                    claim["connected_at"],
+                    claim["activated_at"],
                 )
             else:
-                floor = claim["connected_at"]
+                floor = claim["activated_at"]
                 if claim["last_success_at"] is not None and claim["since"] is not None:
                     floor = claim["since"]
                 page = self.providers.poll(
@@ -177,7 +178,8 @@ class Scheduler:
     def valid(self, db, claim):
         current = self.store.account(db, claim["id"])
         return (
-            current["fence"] == claim["fence"]
+            current["activated_at"] is not None
+            and current["fence"] == claim["fence"]
             and current["active"]
             and current["lease_until"] > self.store.clock()
         )
@@ -192,8 +194,14 @@ class Scheduler:
                 discover(db, claim, item, now, historical)
             if historical:
                 db.execute(
-                    """UPDATE mail_sync_state SET import_cursor=?,import_state=? WHERE account_id=?""",
-                    (page.cursor, "running" if page.more else "complete", claim["id"]),
+                    """UPDATE mail_sync_state SET import_cursor=?,import_state=?,release_since=?
+                       WHERE account_id=?""",
+                    (
+                        page.cursor,
+                        "running" if page.more else "complete",
+                        page.release_since,
+                        claim["id"],
+                    ),
                 )
             else:
                 db.execute(

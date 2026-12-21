@@ -39,6 +39,7 @@ A configured provider mailbox.
 | `provider_account_id` | Provider-side identifier for the authorised mailbox. |
 | `display_name` | Owner-facing label used in the dashboard. Not automatically returned by assistant tools. |
 | `credential_ref` | Reference to the protected credential state. Contains no token. |
+| `connected_at` | Time the provider identity was verified. A new inbox has no import rights at this point. |
 
 ## `mail_sync_state`
 
@@ -47,6 +48,12 @@ The provider synchronisation position and polling state for one account.
 | Column | Description |
 | --- | --- |
 | `account_id` | Primary key and reference to `mail_accounts.id`. |
+| `activated_at` | Null until the owner confirms **start sync**. UTC epoch seconds at confirmation for new accounts. |
+| `import_mode` | `new`, `last_30_days`, `custom` or `legacy` for an earlier confirmed choice. Null while awaiting selection. |
+| `since` | Inclusive receipt-time boundary for the selected history. Null for new mail only. |
+| `import_state` | `unselected` before activation. Historical work may be pending, running, complete or failed. A new-only selection has no historical work. |
+| `import_cursor` | Independent provider checkpoint for historical pages. |
+| `release_since` | Temporary queue boundary for unordered historical scans. Holds older work until the newer pages are discovered. |
 | `provider_cursor` | Provider-specific checkpoint used to request changes. May be absent before initial sync. |
 | `last_checked_at` | Time of the latest sync attempt, whether or not it succeeded. |
 | `last_success_at` | Time of the most recent successful provider check whose results were recorded. |
@@ -54,7 +61,9 @@ The provider synchronisation position and polling state for one account.
 | `status` | Current provider state, such as ready, syncing, reconnect required, resync required or failed. |
 | `last_error_code` | Sanitised identifier for the latest relevant failure. Do not store raw upstream errors or credentials here. |
 
-Persist the owner's initial import selection per inbox before scheduling historical backfill. The physical column or settings record is an implementation detail.
+[Migration 003](../../services/mail/src/mail/003.sql) keeps the original connection-time boundary and stored range for accounts with an explicit import choice, preserving their cursors and jobs. For previously unconfirmed accounts it fences old claims and clears the polling baseline. It preserves the records for owner cleanup.
+
+The `eligible_messages` view limits worker claims, indexing and assistant retrieval to active inboxes and the confirmed receipt window. Newly selected `new` mode excludes messages received at the exact activation instant. Historical modes include that instant in the new-arrival poll and exclude it from backfill. The owner can still clean up any earlier locally retained records.
 
 Advance the cursor only after the jobs associated with the discovered changes have been recorded. A successful provider check does not mean every discovered message has finished local processing.
 
@@ -68,6 +77,7 @@ The identity and current state of a logical provider message.
 | `account_id` | Mailbox that owns the message. |
 | `provider_message_id` | Identifier used to find or fetch the message through its connector. Use a stable identifier where the provider supports one. |
 | `provider_thread_id` | Optional connector-supplied identifier for the conversation containing the message. |
+| `received_at` | Provider receipt time, used for import eligibility and job priority. |
 | `sent_at` | Message send time, if available, represented consistently for filtering and ordering. It is not automatically disclosed. |
 | `source_state` | Whether the source is available, removed or not currently confirmed. |
 | `processing_status` | Current processing state of the message. A new attempt may be in progress while a prior published revision exists. |

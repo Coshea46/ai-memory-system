@@ -14,13 +14,7 @@ def main():
         raise SystemExit("Use a private secrets/ directory (mode 0700)")
     files = {
         "mail_secret": secrets.token_urlsafe(48),
-        "gateway_auth.json": json.dumps(
-            {
-                "owner": secrets.token_urlsafe(48),
-                "integrations": {"reader": secrets.token_urlsafe(48)},
-            },
-            indent=2,
-        ),
+        "gateway_auth.json": json.dumps({"integrations": {}}, indent=2),
         "registrations.json": json.dumps({"registrations": []}, indent=2),
     }
     for name, data in files.items():

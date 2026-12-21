@@ -2,7 +2,7 @@
 
 The system keeps chat records, saved memories and instructions on a Raspberry Pi so they can be used across AI assistants. The owner controls which sources each assistant can use and what it can see. The system can stop future disclosures; it cannot take back information an assistant has already received.
 
-This document describes the target design. The repo is currently scaffolded; the services below are not yet running as a complete system.
+The implemented slice is the [private dashboard and Gateway](../services/gateway/README.md) with [Mail](services/mail.md). The other services below describe the target design. The dashboard discovers available services through its local registry. Each service owns its own setup and needs explicit grants.
 
 ## System overview
 
@@ -53,11 +53,11 @@ Backend services own their data. If a service needs a cache, it owns that cache;
 
 ## Privacy controls
 
-The owner opens the dashboard alongside their chat app. It runs on the Pi and is accessible privately over Tailscale; it is not part of the assistant-facing MCP surface. The dashboard changes settings, but the Gateway enforces them even when the tab is closed.
+The owner opens the dashboard alongside their chat app. Gateway serves its assets and owner routes privately behind Tailscale Serve on a separate listener from MCP. The dashboard changes settings, but the Gateway enforces them even when the tab is closed.
 
 Gateway identifies the authenticated assistant connection. It decides which sources and maximum tier that connection can use. Each backend owns its own taxonomy and decides what its data looks like at that tier. Tier 0 hides flagged material; levels 1–3 allow progressively more. The internal never-disclose class cannot be unlocked by any level.
 
-Gateway checks current access again before sending a response. If access narrowed during the request, Gateway discards the broader result and requests a permitted view or withholds it. The dashboard is there to configure the rules, not to approve every search. If a service is uncertain, it returns less rather than asking the owner to clear a review queue.
+Gateway checks current access again before sending a response. If access narrowed during the request, Gateway discards the broader result and requests a permitted view or withholds it. Reads are automatic by default. A connection can opt into [one-time approval](services/disclosure.md). Gateway records owner-only Activity at the final disclosure boundary. Retained responses are isolated from Mail search and purged when their sources are forgotten. If a service is uncertain, it returns less rather than asking the owner to clear a review queue.
 
 ## Repo structure
 

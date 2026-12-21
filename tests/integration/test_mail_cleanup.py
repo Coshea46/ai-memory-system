@@ -26,11 +26,12 @@ class Encoder:
 
 
 def seed(store, name):
-    store.link(Grant("gmail", "test", name, f"{name}@example.org", name, name, None))
+    grant = Grant("gmail", "test", name, f"{name}@example.org", name, name, None)
+    store.link(grant)
+    store.choose(store.account_id(grant), "new")
     scheduler = Scheduler(store, None)
     poll = scheduler.claim()
     account = poll["id"]
-    store.choose(account, None)
     scheduler.commit(poll, Page([Change("m", "v", store.clock())], "seen", False))
     worker = Worker(store, None, None, Encoder())
     job = worker.claim()
@@ -47,6 +48,7 @@ async def test_cleanup_fences_snapshot_until_confirmed(tmp_path, lose_reply):
         {"reader": secrets.token_urlsafe()},
         secrets.token_urlsafe(),
         tmp_path / "gateway.db",
+        mode="test",
     )
     store = Database(tmp_path / "mail.db")
     affected, uid = seed(store, "forgotten")

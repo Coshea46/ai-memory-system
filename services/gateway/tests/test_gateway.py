@@ -22,6 +22,47 @@ def bearer(token):
     return {"Authorization": f"Bearer {token}"}
 
 
+def configured(*ids):
+    return httpx.Response(
+        200,
+        json={
+            "accounts": [
+                {
+                    "id": uid,
+                    "activated_at": "2026-01-01T00:00:00Z",
+                    "import_state": "complete",
+                }
+                for uid in ids
+            ]
+        },
+    )
+
+
+def filtered(data):
+    rows = data.get("results", [data])
+    data["coverage"] = "complete"
+    if "results" in data:
+        data.update(total=len(rows), semantic="ready")
+        for row in rows:
+            row["ref"] = "opaque"
+    for row in rows:
+        row.update(source_state="available", subject=None, sender=None, sent_at=None)
+    data["_proof"] = {
+        "taxonomy": "current",
+        "sources": [
+            {
+                "message_id": "m",
+                "account_id": row["account_id"],
+                "revision_id": 1,
+                "version_digest": "a" * 64,
+                "source_state": "available",
+            }
+            for row in rows
+        ],
+    }
+    return httpx.Response(200, json=data)
+
+
 @pytest.fixture
 def config(tmp_path):
     return Config(
@@ -29,6 +70,7 @@ def config(tmp_path):
         {k: secrets.token_urlsafe() for k in ("first", "second")},
         secrets.token_urlsafe(),
         tmp_path / "gateway.db",
+        mode="test",
     )
 
 
@@ -81,7 +123,14 @@ def test_invalid_config_and_secret_separation(config, tmp_path, monkeypatch):
     monkeypatch.setenv("GATEWAY_DB", str(config.db))
     monkeypatch.setenv("GATEWAY_ORIGIN", config.origin)
     monkeypatch.setenv("MAIL_URL", config.mail_url)
-    assert Config.load() == config
+    monkeypatch.setenv("GATEWAY_OWNER_LOGIN", "owner@example.org")
+    monkeypatch.setenv("GATEWAY_MCP_ORIGIN", "https://localhost:8443")
+    assert Config.load() == replace(
+        config,
+        mode="serve",
+        login="owner@example.org",
+        mcp_origin="https://localhost:8443",
+    )
 
 
 @pytest.mark.asyncio
@@ -178,7 +227,7 @@ async def test_session_binding_and_safe_callback(config, outcome):
 async def test_grants_are_explicit_strict_and_restart_safe(config):
     def handler(request):
         assert request.url.path == f"{BASE}/accounts"
-        return httpx.Response(200, json={"accounts": [{"id": "a"}, {"id": "b"}]})
+        return configured("a", "b")
 
     async with gateway(config, handler) as client:
         original_cookie = await authorize(client, config)
@@ -266,9 +315,11 @@ async def test_change_while_mail_is_busy(config, operation, change):
 
     async def handler(request):
         if request.url.path == f"{BASE}/accounts":
-            return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+            return configured("a")
         if request.url.path.endswith("/cleanup"):
             return httpx.Response(200, json={"removed": 1})
+        if request.url.path == "/internal/validate":
+            return httpx.Response(200, json={"current": True})
         assert "x-owner-session" not in request.headers
         claims = json.loads(request.content)
         assert claims["integration_id"] == "first"
@@ -289,7 +340,7 @@ async def test_change_while_mail_is_busy(config, operation, change):
             data = {"account_id": "a", "excerpts": [text]}
             if claims["summaries"]:
                 data["summaries"] = ["Generated"]
-        return httpx.Response(200, json=data)
+        return filtered(data)
 
     async with gateway(config, handler) as client:
         await authorize(client, config)
@@ -319,6 +370,8 @@ async def test_change_while_mail_is_busy(config, operation, change):
 @pytest.mark.asyncio
 async def test_outage_and_invalid_reply_are_safe_errors(config):
     async def handler(request):
+        if request.url.path == BASE + "/accounts":
+            return configured("a")
         if request.url.path == "/internal/open":
             return httpx.Response(
                 200, json={"account_id": "outside", "excerpts": ["unpermitted"]}
@@ -329,6 +382,7 @@ async def test_outage_and_invalid_reply_are_safe_errors(config):
 
     async with gateway(config, handler) as client:
         await authorize(client, config)
+        assert (await put(client, GRANT)).status_code == 200
         assert (await client.post(f"{BASE}/accounts/a/sync", headers=ADMIN)).json() == {
             "error": "invalid_request"
         }
@@ -346,7 +400,7 @@ async def test_slow_grant_cannot_overwrite_a_newer_revocation(config):
         assert request.url.path == BASE + "/accounts"
         waiting.set()
         await asyncio.wait_for(release.wait(), 5)
-        return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+        return configured("a")
 
     async with gateway(config, handler) as client:
         await authorize(client, config)
@@ -367,7 +421,7 @@ async def test_uncertain_cleanup_before_commit_stays_closed_until_exact_retry(co
 
     async def handler(request):
         if request.url.path == BASE + "/accounts":
-            return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+            return configured("a")
         if request.url.path == path:
             attempts.append(json.loads(request.content))
             if len(attempts) == 1:
@@ -378,7 +432,9 @@ async def test_uncertain_cleanup_before_commit_stays_closed_until_exact_retry(co
                 return httpx.Response(200, json={"removed": 1})
             return httpx.Response(200, json={"removed": 2})
         assert len(attempts) == 4
-        return httpx.Response(200, json={"results": [], "total": 0})
+        if request.url.path == "/internal/validate":
+            return httpx.Response(200, json={"current": True})
+        return filtered({"results": [], "total": 0})
 
     async with gateway(config, handler) as client:
         await authorize(client, config)
@@ -404,10 +460,12 @@ async def test_uncertain_cleanup_before_commit_stays_closed_until_exact_retry(co
 async def test_cleanup_can_start_while_asgi_headers_are_being_sent(config):
     async def handler(request):
         if request.url.path == BASE + "/accounts":
-            return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+            return configured("a")
         if request.url.path.endswith("/cleanup"):
             return httpx.Response(200, json={"removed": 1})
-        return httpx.Response(200, json={"account_id": "a", "excerpts": ["forgotten"]})
+        if request.url.path == "/internal/validate":
+            return httpx.Response(200, json={"current": True})
+        return filtered({"account_id": "a", "excerpts": ["forgotten"]})
 
     app = create_app(config=config, transport=httpx.MockTransport(handler))
 
@@ -441,7 +499,7 @@ async def test_delayed_ack_cannot_release_a_different_cleanup(config):
 
     async def handler(request):
         if request.url.path == BASE + "/accounts":
-            return httpx.Response(200, json={"accounts": [{"id": "a"}]})
+            return configured("a")
         if request.url.path == path:
             if json.loads(request.content)["message_ids"] == ["second"]:
                 raise httpx.ReadTimeout("uncertain")
@@ -467,3 +525,36 @@ async def test_delayed_ack_cannot_release_a_different_cleanup(config):
         delayed.set()
         assert (await first).status_code == 200
         assert (await rpc(client, config, OPEN)).json()["result"]["isError"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "fault", ["missing", "wrong_account", "unlinked", "unexpected", "nested"]
+)
+async def test_no_disclosure_or_snapshot_from_unverified_mail(config, fault):
+    def handler(request):
+        if request.url.path == f"{BASE}/accounts":
+            return configured("a")
+        assert request.url.path == "/internal/search"
+        data = {"results": [{"account_id": "a", "preview": "sensitive-sentinel"}]}
+        filtered(data)
+        if fault == "missing":
+            data.pop("_proof")
+        elif fault == "wrong_account":
+            data["_proof"]["sources"][0]["account_id"] = "b"
+        elif fault == "unlinked":
+            data["_proof"]["sources"] = []
+        elif fault == "unexpected":
+            data["results"][0]["private"] = "unexpected"
+        else:
+            data["results"][0]["preview"] = {"private": "sensitive-sentinel"}
+        return httpx.Response(200, json=data)
+
+    async with gateway(config, handler) as client:
+        await authorize(client, config)
+        assert (await put(client, GRANT)).is_success
+        response = await rpc(client, config, SEARCH)
+        assert response.json()["result"]["isError"]
+        assert b"sensitive-sentinel" not in response.content + config.db.read_bytes()
+        activity = (await client.get("/admin/activity")).json()["activity"]
+        assert len(activity) == 1 and activity[0]["status"] == "blocked"

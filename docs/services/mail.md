@@ -2,7 +2,7 @@
 
 Mail ingests messages from Gmail and Outlook and prepares searchable excerpts and summaries. It retains processed records on the Raspberry Pi. Raw MIME is used during processing and is not retained or exposed through the Mail API.
 
-This document describes the target implementation. A local Microsoft Graph test verified delegated access to message metadata in the owner's university mailbox. It did not verify unattended synchronisation or approval for ongoing ingestion.
+See the [Mail setup guide](../../services/mail/README.md) for prerequisites and [owner and assistant contracts](mail-api.md) for the HTTP and MCP interfaces. Automated checks use synthetic provider responses.
 
 ## Connecting inboxes
 
@@ -10,7 +10,9 @@ A fresh installation has no connected inboxes. The owner connects Gmail or Outlo
 
 Mail supports multiple inboxes per provider. Each has its own verified provider identity, credentials, sync state and schedule. Reconnecting must renew the same account without resetting its sync position. A Microsoft registration configured for a single tenant is restricted to that tenant; the restriction does not apply to other registrations or to Mail's account model.
 
-During setup, the dashboard asks how far back to import for each inbox. Mail records the selection and does not start historical backfill before the owner chooses a range.
+OAuth stores a verified identity and credential reference. A pending inbox waits for the owner to choose an import range and press **start sync**. Leaving setup, restarting, reconnecting or requesting a manual check cannot bypass this gate. Until confirmation, Mail will neither list mail nor consult a cursor, fetch a message, process work, publish a result or permit an assistant read from that inbox.
+
+The owner chooses one range per inbox. Mail measures receipt times against the server clock during confirmation. **New mail only** excludes everything received at or before that instant. **Last 30 days** includes the preceding 30 × 24 hours. **Custom date** starts at midnight UTC on the chosen date. Mail saves the activation time, range and first poll request in a single transaction. Retrying the same selection preserves the original time and interval. A different choice is rejected. Each new inbox repeats just this account setup.
 
 ## Synchronisation and job scheduling
 
@@ -32,9 +34,9 @@ flowchart LR
 
 </details>
 
-Mail checks connected inboxes on a configurable 5–10 minute interval. The owner can trigger a check through **Sync now** in the dashboard. A manual check resets the polling interval from the time of the trigger. If the interval is ten minutes and the owner triggers a check after seven minutes, the next scheduled check is ten minutes after that trigger.
+After the first immediate check, Mail checks activated inboxes on a configurable 5–10 minute interval. The owner can trigger a check through **sync now** in the dashboard. A manual check resets the polling interval from the time of the trigger. If the interval is ten minutes and the owner triggers a check after seven minutes, the next scheduled check is ten minutes after that trigger.
 
-Mail does not run concurrent syncs for the same account. New arrivals take priority over the initial import; historical messages are queued in reverse chronological order. The worker completes its current job before taking a higher-priority job. Queue entries contain provider message references rather than raw message data.
+Mail does not run concurrent syncs for the same account. New arrivals take priority over the initial import; historical messages are queued in reverse chronological order. The worker completes its current job before taking a higher-priority job. Queue entries contain only provider message references. See [provider discovery](../../services/mail/PROVIDERS.md#discovery-and-retention) for how Gmail handles unordered pages and Graph tracks a larger historical range. The last successful check is recorded only when the final poll page commits. Messages still waiting for fetch or processing count as pending. The searchable count covers published, compatible revisions.
 
 ## Message processing
 
@@ -110,17 +112,19 @@ A summary statement is subject to its own restrictions and to the strictest rest
 
 Mail stores account sync state, processing jobs, message references, excerpts, summaries and sensitivity annotations in its own SQLite database. Persist discovered jobs before advancing a provider's sync position. Publish processed text, annotations and completion state together so an interrupted job cannot expose partially classified content. Jobs can retry after a restart without producing duplicate records.
 
-Processing failures are recorded against the affected message or attachment. Unreadable content is not equivalent to a successful read with no relevant content. When a failed or unprocessed source affects completeness, do not present the result as complete. Routine searches do not require manual review.
+Processing failures are recorded against the affected message or attachment. Unreadable content is not equivalent to a successful read with no relevant content. When a failed or unprocessed source affects completeness, do not present the result as complete. Ordinary reads are automatic. An owner can separately require approval per LLM at Gateway.
 
 Provider credentials and sync state are scoped to each account. Restarting Mail does not require a new sign-in while those credentials remain valid. If a provider rejects a grant, the owner reconnects that account in the dashboard. Other connected accounts continue to sync.
 
 Deleting a provider message marks its source unavailable. Mail retains its published excerpts, summary and existing sensitivity restrictions. This does not delete an independently saved memory in Chat Records.
 
-The owner can explicitly remove Mail’s retained material through the private dashboard. Gateway exposes this as an owner-only action. Remove the selected content and its dependent search entries, and prevent pending work or later sync from restoring it. Mail cleanup does not delete the original provider email or a separately saved memory. Saved memories have a separate owner-directed removal action in Chat Records.
+The owner can explicitly remove Mail’s retained material through the private dashboard. Gateway exposes this as an owner-only action. Remove the selected content and its dependent search entries, and prevent pending work or later sync from restoring it. Gateway also removes linked review and response text from its owner history. Mail cleanup leaves the original provider email and separately saved memories unchanged. It cannot recall content already disclosed to an external client.
 
 ## Search and retrieval
 
 Gateway authenticates the assistant and supplies the current account scope and tier ceiling. Mail applies its taxonomy and returns a permitted view. Gateway rechecks the applicable access before external disclosure.
+
+Mail also supplies private source references to Gateway. The final check compares the published revision, a digest of the latest discovered provider version, source state and active taxonomy. A newly queued provider update invalidates an earlier proposal even before the replacement finishes processing. A fresh request may still use the last good publication with partial coverage. The source references are excluded from the MCP reply and the owner's response snapshot.
 
 | Operation | Behaviour |
 | --- | --- |
@@ -132,10 +136,6 @@ Search combines keyword matching and local semantic similarity. Build embeddings
 Invalidate derived views when the taxonomy changes. Use only the current permitted view; if semantic coverage is rebuilding, report limited coverage or use current permitted keyword results. Report stale, partial or unavailable coverage where relevant rather than returning a misleading empty result.
 
 The keyword index and precomputed embeddings are required search data, not a query-result cache. Do not add a result cache or Redis up front. Measure search latency on the Pi and profile any bottleneck before considering a cache.
-
-## Open decisions
-
-- Exact HTTP fields, physical SQLite migrations, and choice of parsing and embedding libraries. See the [Mail schema reference](mail-schema.md) for the logical data model.
 
 ## References
 

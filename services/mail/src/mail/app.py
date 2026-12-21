@@ -7,7 +7,7 @@ import sqlite3
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, Header, Query
 from fastapi.exceptions import RequestValidationError
@@ -19,7 +19,7 @@ from .embedding import MiniLM
 from .policy import DEFAULT, Taxonomy
 from .processing import SetupError
 from .providers import ProviderError, Providers
-from .retrieval import Retrieval, owner_messages, timestamp
+from .retrieval import Retrieval, owner_messages
 from .sync import Scheduler
 from .worker import Worker
 
@@ -47,7 +47,14 @@ class Callback(Payload):
 
 
 class Scope(Payload):
-    since: str | None
+    mode: Literal["new", "last_30_days", "custom"]
+    date: str | None = Field(default=None, pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+
+class MessageFilter(Payload):
+    filter: str = Field(max_length=200)
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=20, ge=1, le=100)
 
 
 class Selection(Payload):
@@ -81,6 +88,19 @@ class Search(Grant):
 
 class Open(Grant):
     arguments: Reference
+
+
+class Source(Payload):
+    account_id: str
+    message_id: str
+    revision_id: int
+    source_state: str
+    version_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class Proof(Payload):
+    taxonomy: str
+    sources: list[Source] = Field(max_length=100)
 
 
 def create_app(
@@ -273,11 +293,11 @@ def create_app(
             raise
         if old:
             providers.discard(old)
-        return {"result": "connected"}
+        return {"result": "connected", "account_id": store.account_id(grant)}
 
     @admin.put("/accounts/{uid}/import")
     def choose(uid: str, data: Scope):
-        store.choose(uid, timestamp(data.since))
+        store.choose(uid, data.mode, data.date)
         with store.transaction() as db:
             return store.report(db, uid, version=active_version())
 
@@ -290,6 +310,12 @@ def create_app(
         uid: str, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)
     ):
         return owner_messages(store, uid, offset, limit, taxonomy)
+
+    @admin.post("/accounts/{uid}/messages")
+    def filtered_messages(uid: str, data: MessageFilter):
+        return owner_messages(
+            store, uid, data.offset, data.limit, taxonomy, data.filter
+        )
 
     @admin.post("/accounts/{uid}/cleanup")
     def cleanup(uid: str, data: Selection):
@@ -304,5 +330,9 @@ def create_app(
     @app.post("/internal/open", dependencies=[Depends(authenticate)])
     def open_result(data: Open):
         return retrieval.open(data)
+
+    @app.post("/internal/validate", dependencies=[Depends(authenticate)])
+    def validate(data: Proof):
+        return {"current": retrieval.current(data)}
 
     return app

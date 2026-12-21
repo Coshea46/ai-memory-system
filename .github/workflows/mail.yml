@@ -1,9 +1,9 @@
 name: Mail
 on:
   pull_request:
-    paths: ["services/mail/**", "services/gateway/**", "tests/integration/**", "compose.yaml", "pytest.ini", ".github/workflows/mail.yml"]
+    paths: ["apps/dashboard/**", ".dockerignore", "compose.serve.yaml", "services/mail/**", "services/gateway/**", "tests/integration/**", "compose.yaml", "pytest.ini", ".github/workflows/mail.yml"]
   push:
-    paths: ["services/mail/**", "services/gateway/**", "tests/integration/**", "compose.yaml", "pytest.ini", ".github/workflows/mail.yml"]
+    paths: ["apps/dashboard/**", ".dockerignore", "compose.serve.yaml", "services/mail/**", "services/gateway/**", "tests/integration/**", "compose.yaml", "pytest.ini", ".github/workflows/mail.yml"]
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install './services/mail[test]' './services/gateway[test]'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm --prefix apps/dashboard test
+      - run: python -m pip install './services/mail[test]' './services/gateway[test]' -r tests/integration/requirements.txt
+      - run: python -m playwright install --with-deps chromium
       - run: python -m pytest -q
       - run: docker compose config -q
+      - run: docker compose -f compose.yaml -f compose.serve.yaml config -q

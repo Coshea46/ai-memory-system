@@ -23,9 +23,16 @@ def _position(cursor: str | None) -> dict:
         raise ProviderError("stale_cursor") from None
 
 
-def _ordered(changes: list[Change], position: dict, more: bool) -> Page:
+def _ordered(
+    changes: list[Change],
+    position: dict,
+    more: bool,
+    release_since: float | None = None,
+) -> Page:
     changes.sort(key=lambda item: item.received_at, reverse=True)
-    return Page(changes, json.dumps(position) if position else None, more)
+    return Page(
+        changes, json.dumps(position) if position else None, more, release_since
+    )
 
 
 def _items(response: dict, key: str) -> list:
@@ -85,7 +92,15 @@ class Gmail:
         )
 
     def _history(self, position: dict) -> tuple[dict[str, bool], dict]:
-        params = {"startHistoryId": position["history"], "maxResults": 10}
+        params = {
+            "startHistoryId": position["history"],
+            "maxResults": 10,
+            "fields": (
+                "historyId,nextPageToken,history(messages(id),messagesAdded(message(id)),"
+                "messagesDeleted(message(id)),labelsAdded(labelIds,message(id)),"
+                "labelsRemoved(labelIds,message(id)))"
+            ),
+        }
         if "page" in position:
             params["pageToken"] = position["page"]
         data = self._read("/history", params=params, operation="cursor")
@@ -126,7 +141,12 @@ class Gmail:
         query = f"after:{max(0, math.floor(since) - 1)}"
         if until is not None:
             query += f" before:{math.ceil(until)}"
-        params = {"q": query, "labelIds": "INBOX", "maxResults": 10}
+        params = {
+            "q": query,
+            "labelIds": "INBOX",
+            "maxResults": 10,
+            "fields": "messages(id),nextPageToken,resultSizeEstimate",
+        }
         if "page" in position:
             params["pageToken"] = position["page"]
         response = self._read(
@@ -153,6 +173,17 @@ class Gmail:
         self, cursor: str | None, since: float, until: float | None = None
     ) -> Page:
         position = _position(cursor)
+        # Gmail IDs and pages need not be ordered by receipt time. Walk
+        # backwards in windows and release a window only after its last page.
+        # Finish any pre-upgrade page token with its original query bounds.
+        floor = since
+        if until is not None:
+            if "window" in position:
+                until, span = position.pop("window")
+            else:
+                span = until - floor if position else 86400
+            since = max(floor, until - span)
+        continuation = bool(position)
         if "pending" in position:
             ids = position.pop("pending")
         elif "history" in position:
@@ -171,7 +202,16 @@ class Gmail:
                 changes.append(item)
         if ids:
             position["pending"] = ids
-        return _ordered(changes, position, bool(ids) or "page" in position)
+        more = bool(ids) or "page" in position
+        if until is not None and (more or since > floor):
+            if not more:
+                # Sparse inboxes and very old custom dates should only cost
+                # logarithmically many empty reference scans.
+                span = max(86400, span / 2) if continuation else span * 2
+                until = since
+            position["window"] = [until, span]
+            return _ordered(changes, position, True, release_since=until)
+        return _ordered(changes, position, more)
 
 
 def _graph_url(link: str) -> str:

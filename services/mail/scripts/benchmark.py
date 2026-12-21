@@ -44,9 +44,11 @@ QUERIES = (
 
 
 def build(store, encoder, count):
-    store.link(
-        Grant("gmail", "test", "synthetic", "test@example.org", "unused", "test", None)
+    grant = Grant(
+        "gmail", "test", "synthetic", "test@example.org", "unused", "test", None
     )
+    store.link(grant)
+    store.choose(store.account_id(grant), "new")
     taxonomy = Taxonomy.load()
     with store.transaction(True) as db:
         account = db.execute("SELECT id FROM mail_accounts").fetchone()[0]
@@ -59,7 +61,7 @@ def build(store, encoder, count):
             db.execute(
                 """INSERT INTO messages(id,account_id,provider_message_id,received_at,current_version)
                 VALUES(?,?,?,?,?)""",
-                (uid, account, uid, n, "1"),
+                (uid, account, uid, time.time() + n, "1"),
             )
             body = TOPICS[n % len(TOPICS)]
             sender = f"sender{n % 50}@example.org"

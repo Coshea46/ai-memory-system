@@ -15,6 +15,12 @@ from .policy import DEFAULT, HIDDEN, SUMMARY, Taxonomy, retained
 METADATA = ("subject", "sender", "sent_at")
 
 
+def version_digest(version):
+    # A provider update can be discovered before the new text is published.
+    # Keep the raw provider version (which can be the message ID) inside Mail.
+    return hashlib.sha256(version.encode()).hexdigest()
+
+
 def timestamp(value):
     if value is None:
         return None
@@ -47,15 +53,47 @@ def rendered(db, rid, policy, tier, summaries):
             yield s.kind, text
 
 
-def owner_messages(store, account_id, offset, limit, taxonomy):
+def owner_messages(store, account_id, offset, limit, taxonomy, query=""):
     policy = Taxonomy.load(taxonomy)
+    needle = query.strip().casefold()
     with store.transaction() as db:
         store.account(db, account_id)
-        rows = db.execute(
-            """SELECT id,source_state,processing_status,published_revision_id FROM messages
-            WHERE account_id=? ORDER BY received_at DESC,id LIMIT ? OFFSET ?""",
-            (account_id, limit, offset),
-        )
+        # Filter across the inbox before pagination. Only the owner's visible
+        # subject may influence membership, even while indexes are rebuilding.
+        total = 0
+        if needle:
+            candidates = db.execute(
+                """SELECT r.id,r.indexed_version,v.rendered_text FROM messages m
+                   JOIN message_revisions r ON r.id=m.published_revision_id
+                   JOIN text_segments t ON t.revision_id=r.id AND t.kind='subject'
+                   LEFT JOIN search_views v ON v.segment_id=t.id AND v.tier=3
+                     AND v.taxonomy_version=?
+                   WHERE m.account_id=? ORDER BY m.received_at DESC,m.id""",
+                (policy.version, account_id),
+            )
+            matches = []
+            for rid, version, subject in candidates:
+                if version != policy.version:
+                    subject = dict(rendered(db, rid, policy, 3, False)).get("subject")
+                if needle in (subject or "").casefold():
+                    if offset <= total < offset + limit:
+                        matches.append(rid)
+                    total += 1
+            rows = db.execute(
+                """SELECT id,source_state,processing_status,published_revision_id FROM messages
+                   WHERE account_id=? AND published_revision_id IN (SELECT value FROM json_each(?))
+                   ORDER BY received_at DESC,id""",
+                (account_id, json.dumps(matches)),
+            )
+        else:
+            total = db.execute(
+                "SELECT count(*) FROM messages WHERE account_id=?", (account_id,)
+            ).fetchone()[0]
+            rows = db.execute(
+                """SELECT id,source_state,processing_status,published_revision_id FROM messages
+                WHERE account_id=? ORDER BY received_at DESC,id LIMIT ? OFFSET ?""",
+                (account_id, limit, offset),
+            )
         messages = []
         for row in rows:
             item = dict(row)
@@ -64,9 +102,6 @@ def owner_messages(store, account_id, offset, limit, taxonomy):
             messages.append(
                 dict(item, subject=meta.get("subject"), sent_at=meta.get("sent_at"))
             )
-        total = db.execute(
-            "SELECT count(*) FROM messages WHERE account_id=?", (account_id,)
-        ).fetchone()[0]
     return {"messages": messages, "total": total}
 
 
@@ -79,6 +114,33 @@ class Retrieval:
             )
         )
 
+    def current(self, proof):
+        """Recheck approved snapshots against the same immutable revisions.
+
+        Re-running search would produce new refs and could select different
+        messages. No query or message text is needed for this check.
+        """
+        policy = Taxonomy.load(self.taxonomy)
+        if policy.version != proof.taxonomy:
+            return False
+        with self.store.transaction() as db:
+            for source in proof.sources:
+                row = db.execute(
+                    """SELECT current_version FROM eligible_messages
+                       WHERE account_id=? AND id=? AND published_revision_id=?
+                       AND source_state=?""",
+                    (
+                        source.account_id,
+                        source.message_id,
+                        source.revision_id,
+                        source.source_state,
+                    ),
+                ).fetchone()
+                if not row or version_digest(row[0]) != source.version_digest:
+                    return False
+        self.check(policy)
+        return True
+
     def open(self, grant):
         try:
             integration, uid = json.loads(self.refs.decrypt(grant.arguments.ref))
@@ -89,7 +151,7 @@ class Retrieval:
         policy = Taxonomy.load(self.taxonomy)
         with self.store.transaction() as db:
             row = db.execute(
-                """SELECT account_id,source_state,published_revision_id FROM messages
+                """SELECT account_id,source_state,published_revision_id,current_version FROM eligible_messages
                          WHERE id=? AND published_revision_id IS NOT NULL""",
                 (uid,),
             ).fetchone()
@@ -120,6 +182,18 @@ class Retrieval:
             ):
                 raise Problem(404, "not_found")
         self.check(policy)
+        result["_proof"] = {
+            "taxonomy": policy.version,
+            "sources": [
+                {
+                    "account_id": row["account_id"],
+                    "message_id": uid,
+                    "revision_id": row["published_revision_id"],
+                    "version_digest": version_digest(row["current_version"]),
+                    "source_state": row["source_state"],
+                }
+            ],
+        }
         return result
 
     def check(self, policy):
@@ -150,7 +224,7 @@ class Retrieval:
             # dates never affect ordering. No global bm25, document counts or kNN.
             scope = json.dumps(accounts)
             stale = db.execute(
-                """SELECT 1 FROM messages m JOIN message_revisions r ON m.published_revision_id=r.id
+                """SELECT 1 FROM eligible_messages m JOIN message_revisions r ON m.published_revision_id=r.id
                       WHERE account_id IN (SELECT value FROM json_each(?)) AND indexed_version IS NOT ? LIMIT 1""",
                 (scope, policy.version),
             ).fetchone()
@@ -163,8 +237,9 @@ class Retrieval:
             rows = db.execute(
                 """
                 WITH eligible AS MATERIALIZED (
-                    SELECT v.id AS view_id,m.id,m.account_id,m.source_state,s.kind
-                    FROM messages m JOIN text_segments s ON s.revision_id=m.published_revision_id
+                    SELECT v.id AS view_id,m.id,m.account_id,m.source_state,
+                           m.published_revision_id,m.current_version,s.kind
+                    FROM eligible_messages m JOIN text_segments s ON s.revision_id=m.published_revision_id
                     JOIN search_views v ON v.segment_id=s.id
                     WHERE m.account_id IN (SELECT value FROM json_each(?))
                       AND v.tier=? AND v.taxonomy_version=? AND (? OR s.kind!='summary_statement')
@@ -197,12 +272,14 @@ class Retrieval:
                         score,
                         {
                             "account_id": r["account_id"],
+                            "revision_id": r["published_revision_id"],
                             "source_state": r["source_state"],
                             "preview": text[:240],
                         },
+                        r["current_version"],
                     )
         results = []
-        for uid, (score, item) in winners.items():
+        for uid, (score, item, version) in winners.items():
             meta = metadata.get(uid, {})
             if (
                 arg.sender
@@ -218,16 +295,26 @@ class Retrieval:
                 ):
                     continue
             item.update({k: meta.get(k) for k in METADATA})
-            results.append((score, uid, item))
+            results.append((score, uid, item, version))
         results.sort(reverse=True)
-        page = []
-        for score, uid, item in results[arg.offset : arg.offset + arg.limit]:
+        page, sources = [], []
+        for score, uid, item, version in results[arg.offset : arg.offset + arg.limit]:
+            sources.append(
+                {
+                    "account_id": item["account_id"],
+                    "message_id": uid,
+                    "revision_id": item.pop("revision_id"),
+                    "version_digest": version_digest(version),
+                    "source_state": item["source_state"],
+                }
+            )
             ref = self.refs.encrypt(
                 json.dumps([grant.integration_id, uid]).encode()
             ).decode()
             page.append(dict(item, ref=ref))
         self.check(policy)
         return {
+            "_proof": {"taxonomy": policy.version, "sources": sources},
             "results": page,
             "total": len(results),
             "coverage": status,

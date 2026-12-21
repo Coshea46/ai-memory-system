@@ -25,6 +25,9 @@ class Page:
     changes: list[Change]
     cursor: str | None
     more: bool
+    # Historical work older than this time still awaits discovery of newer
+    # references in the same unordered provider window.
+    release_since: float | None = None
 
 
 class ProviderError(Exception):

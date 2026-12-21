@@ -6,11 +6,23 @@ from zipfile import ZipFile
 
 import pytest
 from mail.processing import MAX_MIME, ProcessingError, Processor, SetupError, Span
+from mail.processing.assets import cpu_threads
 from mail.processing.attachments import DOCX, XLSX, extract, visible_html
 from mail.processing.parse import isolated_parse, parse
 from mail.processing.pipeline import locate
 from mail.processing.records import Document, Evidence, Source
 from reportlab.pdfgen.canvas import Canvas
+
+
+def test_bounded_inference_thread_setting(monkeypatch):
+    monkeypatch.delenv("MAIL_CPU_THREADS", raising=False)
+    assert cpu_threads() == 2
+    monkeypatch.setenv("MAIL_CPU_THREADS", "4")
+    assert cpu_threads() == 4
+    for invalid in ("0", "17", "many"):
+        monkeypatch.setenv("MAIL_CPU_THREADS", invalid)
+        with pytest.raises(SetupError):
+            cpu_threads()
 
 
 def office(mime: str, entries: dict[str, str]) -> bytes:
