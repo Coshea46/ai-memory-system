@@ -54,6 +54,8 @@ The provider synchronisation position and polling state for one account.
 | `status` | Current provider state, such as ready, syncing, reconnect required, resync required or failed. |
 | `last_error_code` | Sanitised identifier for the latest relevant failure. Do not store raw upstream errors or credentials here. |
 
+Persist the owner's initial import selection per inbox before scheduling historical backfill. The physical column or settings record is an implementation detail.
+
 Advance the cursor only after the jobs associated with the discovered changes have been recorded. A successful provider check does not mean every discovered message has finished local processing.
 
 ## `messages`
@@ -71,7 +73,7 @@ The identity and current state of a logical provider message.
 | `processing_status` | Current processing state of the message. A new attempt may be in progress while a prior published revision exists. |
 | `published_revision_id` | Nullable reference to the revision currently eligible for retrieval. No value means the message has no published processed text. |
 
-The combination of `account_id` and `provider_message_id` is unique. Provider message identifiers alone are not treated as globally unique. A published revision must belong to the same message.
+The combination of `account_id` and `provider_message_id` is unique. Provider message identifiers alone are not treated as globally unique. A published revision must belong to the same message. Provider removal updates source state without deleting the published revision. Explicit Mail cleanup removes the retained material and requires a durable, content-free suppression marker so replay or pending work cannot restore it. The physical representation of that marker is an implementation detail.
 
 ## `message_revisions`
 
@@ -169,7 +171,7 @@ The worker claims one eligible row and marks it processing in the same transacti
 
 ## `search_views`
 
-Rebuildable search material derived from published text. Not a source of truth.
+Rebuildable search material derived from published text. Not a source of truth or a cache of query responses.
 
 | Column | Description |
 | --- | --- |

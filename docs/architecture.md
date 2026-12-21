@@ -49,7 +49,7 @@ flowchart LR
 | Chat Records | Keeps verbatim chats, saved memories, files and user-authored instructions. An extracted memory can point back to the original wording without replacing it. |
 | Calendar | Owns actual calendar events and availability. An email notice is not proof something is booked. |
 
-Backend services own their data and caches. Gateway uses their APIs rather than reading their databases. Mail and Calendar need no direct connection: Gateway can retrieve a notice from Mail, check the event in Calendar, and present a proposed change. Sending an email notice does not authorise a calendar write.
+Backend services own their data. If a service needs a cache, it owns that cache; Gateway does not operate a shared result cache. Gateway uses their APIs rather than reading their databases. Mail and Calendar need no direct connection: Gateway can retrieve a notice from Mail, check the event in Calendar, and present a proposed change. Sending an email notice does not authorise a calendar write.
 
 ## Privacy controls
 
@@ -57,7 +57,7 @@ The owner opens the dashboard alongside their chat app. It runs on the Pi and is
 
 Gateway identifies the authenticated assistant connection. It decides which sources and maximum tier that connection can use. Each backend owns its own taxonomy and decides what its data looks like at that tier. Tier 0 hides flagged material; levels 1–3 allow progressively more. The internal never-disclose class cannot be unlocked by any level.
 
-Gateway checks current access again before sending a response. The dashboard is there to configure the rules, not to approve every search. If a service is uncertain, it returns less rather than asking the owner to clear a review queue.
+Gateway checks current access again before sending a response. If access narrowed during the request, Gateway discards the broader result and requests a permitted view or withholds it. The dashboard is there to configure the rules, not to approve every search. If a service is uncertain, it returns less rather than asking the owner to clear a review queue.
 
 ## Repo structure
 
