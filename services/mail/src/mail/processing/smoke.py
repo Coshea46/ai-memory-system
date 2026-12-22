@@ -4,6 +4,8 @@ import argparse
 import resource
 import sys
 import time
+from collections import defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 
 from . import Processor
@@ -13,6 +15,51 @@ from .records import Span
 def _offline(event, args):
     if event.startswith("socket."):
         raise PermissionError("Network disabled for Mail smoke test")
+
+
+class TimedProcessor(Processor):
+    """Measure the real pipeline only in the synthetic smoke commands."""
+
+    def __init__(self, qwen, presidio):
+        self.seconds = defaultdict(float)
+        self.detector = presidio
+        super().__init__(qwen, self._detect)
+
+    @contextmanager
+    def measure(self, stage):
+        start = time.monotonic()
+        try:
+            yield
+        finally:
+            self.seconds[stage] += time.monotonic() - start
+
+    def process(self, raw):
+        self.parse_start = time.monotonic()
+        return super().process(raw)
+
+    def ingest(self, document):
+        self.seconds["parse"] += time.monotonic() - self.parse_start
+        return super().ingest(document)
+
+    def _detect(self, text):
+        with self.measure("presidio"):
+            return self.detector(text)
+
+    def _ask(self, task, sources):
+        stage = {
+            "select": "selection",
+            "summary": "summary",
+            "sensitivity": "source_sensitivity",
+        }[task]
+        if task == "sensitivity" and sources[0].kind == "summary_statement":
+            stage = "summary_sensitivity"
+        with self.measure(stage):
+            return super()._ask(task, sources)
+
+    def report(self):
+        print(
+            " ".join(f"{stage}_s={value:.3f}" for stage, value in self.seconds.items())
+        )
 
 
 def check_presidio(presidio):
@@ -44,8 +91,8 @@ def main():
     models = args.parse_args().directory
     sys.addaudithook(_offline)
     started = time.monotonic()
-    worker = Processor.load(models)
-    check_presidio(worker.presidio)
+    worker = TimedProcessor.load(models)
+    check_presidio(worker.detector)
     ready = time.monotonic()
     result = worker.process(
         b"Subject: Programming\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n"
@@ -54,7 +101,8 @@ def main():
     observed = {s.kind for s in result.segments}
     if not {"body_excerpt", "summary_statement"} <= observed:
         raise SystemExit("Qwen self-test failed to ground passage or summary")
-    print("Local Qwen3.5 OK, thinking enabled, exact evidence and summary scan")
+    print("Local Qwen3.5 OK, thinking only for source and summary sensitivity")
+    worker.report()
     print(
         f"load_and_check_s={ready - started:.2f} process_s={time.monotonic() - ready:.2f} "
         f"max_rss_KiB={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}"

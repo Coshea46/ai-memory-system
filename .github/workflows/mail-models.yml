@@ -22,6 +22,7 @@ jobs:
           docker run --rm --network none mail:test python -c '
           import platform, sys, torch
           assert platform.machine() == "aarch64" and sys.version_info[:2] == (3, 12)
+          assert torch.__version__ == "2.11.0+cpu"
           assert torch.version.cuda is None and torch.version.hip is None
           print(platform.platform(), sys.version, torch.__version__)'
       - name: Download and verify the pinned models
