@@ -1,6 +1,6 @@
-"""Chromium → private Gateway assets/API → Mail, with all external I/O intercepted.
+"""Browser → private Gateway assets/API → Mail, with all external I/O intercepted.
 
-Install the optional dependencies from requirements.txt and Chromium. The
+Install the optional dependencies from requirements.txt, Chromium and Firefox. The
 simulated Serve and browser provider page are confined to this test.
 """
 
@@ -173,14 +173,49 @@ class Installation:
         return response.raise_for_status().json()["result"]
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("width", [1366, 375])
-async def test_owner_dashboard(width, tmp_path, monkeypatch, caplog):
+@pytest.fixture
+def install(tmp_path, monkeypatch):
     monkeypatch.setenv(
         "GATEWAY_ASSETS",
         str(Path(__file__).resolve().parents[2] / "apps/dashboard/src"),
     )
-    install = Installation(tmp_path)
+    installation = Installation(tmp_path)
+    try:
+        yield installation
+    finally:
+        installation.providers.close()
+
+
+@pytest.mark.asyncio
+async def test_firefox_add_llm_origin(install):
+    async with browser_api.async_playwright() as playwright:
+        browser = await playwright.firefox.launch()
+        try:
+            context = await browser.new_context(service_workers="block")
+            await context.route("**/*", install.intercept)
+            page = await context.new_page()
+            await page.goto(install.config.origin)
+            await page.locator("aside").get_by_role("link", name="AI Access").click()
+            await page.get_by_role("button", name="add LLM").click()
+            await page.get_by_label("Name", exact=True).fill("Claude")
+            async with page.expect_response(
+                lambda r: (
+                    r.url == install.config.origin + "/admin/connections"
+                    and r.request.method == "POST"
+                )
+            ) as submitted:
+                await page.get_by_role("button", name="create connection").click()
+            response = await submitted.value
+            origin = await response.request.header_value("origin")
+            assert (origin, response.status) == (install.config.origin, 200)
+            await expect(page.get_by_label("Bearer credential")).to_be_visible()
+        finally:
+            await browser.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("width", [1366, 375])
+async def test_owner_dashboard(width, install, caplog):
     errors = []
     async with browser_api.async_playwright() as playwright:
         browser = await playwright.chromium.launch()
@@ -399,4 +434,3 @@ async def test_owner_dashboard(width, tmp_path, monkeypatch, caplog):
             assert not errors
         finally:
             await browser.close()
-            install.providers.close()

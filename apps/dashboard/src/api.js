@@ -22,6 +22,8 @@ export const userError = userMessage => Object.assign(new Error(), {userMessage}
 export async function api(path, method = 'GET', data, signal) {
   const response = await fetch('/admin/' + path, {
     method, credentials: 'same-origin', mode: 'same-origin', cache: 'no-store', redirect: 'error',
+    // Firefox sends Origin: null on POST under the page's no-referrer policy.
+    referrerPolicy: 'strict-origin',
     headers: method === 'GET' ? {} : {'X-Admin': '1', 'Content-Type': 'application/json'},
     body: data === undefined ? undefined : JSON.stringify(data),
     signal,
