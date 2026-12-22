@@ -184,11 +184,10 @@ class Processor:
         self.qwen = qwen
         self.presidio = presidio
 
-    @staticmethod
-    def check(models: Path) -> None:
-        from .assets import check_assets
-
-        check_assets(models)
+    @classmethod
+    def check(cls, models: Path) -> None:
+        """Use the same verified runtime startup as the background worker."""
+        cls.load(models)
 
     @classmethod
     def load(cls, models: Path):
@@ -196,7 +195,9 @@ class Processor:
 
         check_assets(models, verify=True)
         try:
-            return cls(Qwen(models), Presidio(models))
+            # Release spaCy's temporary weight buffers before mapping the GGUF.
+            presidio = Presidio(models)
+            return cls(Qwen(models), presidio)
         except Exception:  # noqa: BLE001 - sanitize native runtime errors
             raise SetupError(
                 "Local inference runtime incompatible. Check Mail worker setup"

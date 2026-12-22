@@ -13,7 +13,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-worker = ["presidio-analyzer==2.2.366", "spacy==3.8.21", "llama-cpp-python==0.3.38"]
+worker = [
+    "presidio-analyzer==2.2.366", "spacy==3.8.21", "llama-cpp-python==0.3.38",
+    "thinc==10.0.0", "spacy-curated-transformers==0.3.1", "curated-transformers==0.1.1",
+    "curated-tokenizers==0.0.10", "torch==2.10.0+cpu",
+]
 test = ["pytest>=8", "reportlab>=4"]
 
 [tool.setuptools.package-data]

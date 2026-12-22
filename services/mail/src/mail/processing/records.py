@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 MAX_MIME = 10 * 1024 * 1024
-PIPELINE_VERSION = "mail-1"
+PIPELINE_VERSION = "mail-2"
 
 
 class ProcessingError(Exception):
