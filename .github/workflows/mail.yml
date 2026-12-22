@@ -19,7 +19,7 @@ jobs:
           node-version: "22"
       - run: npm --prefix apps/dashboard test
       - run: python -m pip install './services/mail[test]' './services/gateway[test]' -r tests/integration/requirements.txt
-      - run: python -m playwright install --with-deps chromium
+      - run: python -m playwright install --with-deps chromium firefox
       - run: python -m pytest -q
       - run: docker compose config -q
       - run: docker compose -f compose.yaml -f compose.serve.yaml config -q
