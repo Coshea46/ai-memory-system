@@ -33,7 +33,6 @@ jobs:
           done
       - name: Check the transformer and synthetic publication offline
         run: |
-          offline=(docker run --rm -i --network none --read-only --tmpfs /tmp:size=640m,mode=1777
-                   -v "$PWD/models:/models:ro" mail:test python)
-          "${offline[@]}" -m mail.processing.smoke /models
-          "${offline[@]}" - /models < services/mail/scripts/offline_publication.py
+          docker run --rm -i --network none --read-only --tmpfs /tmp:size=640m,mode=1777 \
+            -v "$PWD/models:/models:ro" mail:test python - /models \
+            < services/mail/scripts/offline_publication.py

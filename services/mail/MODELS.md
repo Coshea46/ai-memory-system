@@ -1,48 +1,71 @@
 # Mail inference assets and offline check
 
-Use Linux with a 64-bit userland and Python 3.12. The Dockerfile builds CPU-only llama.cpp locally for the target CPU architecture. The intended targets are x86-64 and ARM64. **Raspberry Pi compatibility, throughput and memory remain unverified.** Allow room for the native build, at least 1.3 GB of model files, the service and its working memory.
+Use 64-bit Linux and Python 3.12. Mail builds llama.cpp for the target CPU. The image includes the inference runtimes. Only the explicit setup commands fetch weights. Allow about 1.83 GB for the four files, additional space for the image and build, and enough RAM for all three models. Mail's 640 MiB temporary filesystem accommodates the roughly 478 MiB expanded spaCy wheel during startup.
 
 ## First run without accounts
 
-Run these commands from the repository root. The two setup commands require internet access. They verify the pinned SHA-256 digests before installing the assets. No provider registration, credential, service volume or GPU is required.
+From the repository root on a 64-bit Pi, use Bash and Docker Engine. Use a new directory so these checks cannot replace files in a running service. The build and two setup commands need network access. The tests use no registrations, secrets, mailbox or service volumes.
 
-```sh
-export MAIL_MODELS_DIR="$PWD/data/models"
+```bash
+set -euo pipefail
+test "$(uname -m)" = aarch64
+export MAIL_MODELS_DIR="$PWD/data/mail-models-2"
 mkdir -p "$MAIL_MODELS_DIR"
-docker build --tag astra-mail:local services/mail
-docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$MAIL_MODELS_DIR:/models" astra-mail:local \
-  python -m mail.processing.setup /models
-docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$MAIL_MODELS_DIR:/models" astra-mail:local \
-  python -m mail.embedding /models
+docker build --platform linux/arm64 -t astra-mail:local services/mail
+docker run --rm --network none astra-mail:local python -c '
+import platform, sys, torch
+assert platform.machine() == "aarch64" and sys.version_info[:2] == (3, 12)
+assert torch.version.cuda is None and torch.version.hip is None
+print(platform.machine(), sys.version, torch.__version__)'
+for setup in mail.processing.setup mail.embedding; do
+  docker run --rm --user "$(id -u):$(id -g)" \
+    -v "$MAIL_MODELS_DIR:/models" astra-mail:local python -m "$setup" /models
+done
 ```
 
-Compose mounts this host directory read-only at `/models` in Mail. Ensure UID 1000 can traverse the directory and read the files. Keep weights in the ignored `data/` tree or use a private host path set with `MAIL_MODELS_DIR`. When replacing assets stop Mail first, repeat the setup and restart. Model selection and checksums live in [assets.py](src/mail/processing/assets.py) and [embedding.py](src/mail/embedding.py).
+For x86-64 Linux, use the native Docker platform and omit the ARM machine checks. For a direct Python 3.12 installation, run `python -m pip install --find-links https://download.pytorch.org/whl/cpu/torch/ './services/mail[worker]'` inside a fresh virtual environment.
 
-| Purpose | Pinned artifact | Runtime |
-|---|---|---|
-| Passage selection, contextual sensitivity and summary | [Qwen2.5 1.5B Instruct Q4_K_M GGUF](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9), revision `91cad51170dc346986eccefdc2dd33a9da36ead9`, `qwen2.5-1.5b-instruct-q4_k_m.gguf` | [llama-cpp-python](https://llama-cpp-python.readthedocs.io/en/latest/api-reference/) 0.3.38, ChatML, two CPU threads by default |
-| English entity recognition | [en_core_web_sm 3.8.0](https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0), stored as `en_core_web_sm-3.8.0.whl` | Presidio Analyzer 2.2.366 and spaCy 3.8.21. The worker loads verified wheel data from a temporary directory. |
-| Permitted search text and query embedding | [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41), revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, `minilm.onnx` and `tokenizer.json` | ONNX Runtime 1.32.0 and tokenizers 0.22.2 |
+| Pinned artifact | Bytes | SHA-256 |
+|---|---:|---|
+| [Unsloth Qwen3.5-2B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/blob/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf) | 1,280,835,840 | `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223` |
+| [Explosion en_core_web_trf-3.8.0-py3-none-any.whl](https://github.com/explosion/spacy-models/releases/tag/en_core_web_trf-3.8.0) | 457,421,864 | `272a31e9d8530d1e075351d30a462d7e80e31da23574f1b274e200f3fff35bf5` |
 
-Run this same command on the Pi to measure peak worker memory and processing time. Network access is disabled for the container. Its only input is a synthetic workshop notice embedded in the smoke test.
+[Asset setup](src/mail/processing/assets.py) pins the GGUF to revision `f6d5376be1edb4d416d56da11e5397a961aca8ae`. Setup and worker startup check both sizes and hashes. The worker loads spaCy directly from the verified wheel in a temporary directory, checks its identity and active components, and runs a transformer forward pass before mapping Qwen. Missing files, a failed load or an incompatible template leave the worker in `setup_required`. Repair setup and restart Mail. There is no automatic model download or fallback.
 
-```sh
-docker run --rm --network none --read-only --tmpfs /tmp:size=192m,mode=1777 \
-  -v "$MAIL_MODELS_DIR:/models:ro" astra-mail:local \
-  python -m mail.processing.smoke /models
+- Presidio Analyzer 2.2.366 uses spaCy 3.8.21, Thinc 10.0.0, spacy-curated-transformers 0.3.1, curated-transformers 0.1.1, curated-tokenizers 0.0.10 and PyTorch 2.10.0+cpu. The existing rule recognisers still run.
+- llama-cpp-python 0.3.38 loads the `qwen35` architecture, text only, without a vision projector. Every call renders the GGUF's own chat template with `enable_thinking=True`. Selection, sensitivity tagging, extractive summary generation and the summary sensitivity scan use the same bounded implementation. Thinking tokens stay inside the inference context. Mail decodes only the final answer after the closing token and resets the context after every call. Records and logs contain no reasoning.
+- [MiniLM](src/mail/embedding.py) uses the same `minilm.onnx` and `tokenizer.json` from [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41), ONNX Runtime 1.32.0 and tokenizers 0.22.2.
+
+## Offline Pi checks and measurements
+
+In the same shell, run both checks. Each starts a fresh network-isolated container. The first tests the live transformer, exact PERSON and email spans, and grounded Qwen output. The second keeps all three models loaded while processing a synthetic MIME message, publishing to temporary SQLite storage, creating permitted FTS5 and vector views, searching and opening the result.
+
+```bash
+offline=(docker run --rm -i --network none --read-only --cgroupns=private
+  --tmpfs /tmp:size=640m,mode=1777 -v "$MAIL_MODELS_DIR:/models:ro"
+  -e MAIL_CPU_THREADS=2 -e OMP_NUM_THREADS=2 -e OPENBLAS_NUM_THREADS=1
+  astra-mail:local)
+"${offline[@]}" python -m mail.processing.smoke /models
+time "${offline[@]}" sh -ec '
+  python - /models
+  if test -r /sys/fs/cgroup/memory.peak; then
+    printf "container_peak_bytes="
+    cat /sys/fs/cgroup/memory.peak
+  fi
+' < services/mail/scripts/offline_publication.py
 ```
 
-Check for `Presidio OK`, `Local Qwen OK` and timings. The program verifies an email-address detection, a source passage and a second, evidence-linked, separately classified summary. It exits unsuccessfully for missing, corrupt or incompatible assets or failed inference. In Compose the worker reports `setup_required` on setup failure. Fix the files or runtime and restart Mail. There is no model download during mail processing. Gateway receives no model assets or inference input.
+Record `load_s`, `ingest_publish_s`, `search_open_s`, `elapsed_s` and `max_rss_KiB` from the second run. Elapsed time runs from model loading through open. The shell timer includes container startup and shutdown. Linux peak RSS measures the worker process alone. The private cgroup v2 peak, when available, also includes the parser, temporary filesystem and charged file cache. Repeat on the target Pi to check variability, available memory and whether processing fits the 30-minute job lease.
 
-A direct Python 3.12.3 run on an Intel Core i7-11850H, x86-64 Linux, with Python socket creation blocked and both real inference models, took 2.42 seconds to load and check and 16.14 seconds to process the notice. Peak process RSS was 2,200,044 KiB. These numbers exclude MiniLM, SQLite, HTTP handling and build memory.
+## ARM64 service handoff
+
+After testing, use the [Mail setup guide](README.md#first-start) for an authorised installation. Set `MAIL_MODELS_DIR` in the ignored Compose `.env` to the absolute tested directory and ensure UID 1000 can traverse and read it. Compose mounts it read-only at `/models`. Validate with `docker compose -f compose.yaml -f compose.serve.yaml config -q`. For an approved upgrade, back up the existing volumes, then rebuild Mail from this checkout with `docker compose -f compose.yaml -f compose.serve.yaml up -d --build --no-deps mail`. Check the worker field in [Mail health](README.md#first-start) for `ready`. Starting an existing service can resume polling. The offline checks above never start Compose. New publications carry pipeline version `mail-2`. Existing records are not reprocessed automatically.
 
 ## What is retained
 
 Mail scans subject, sender, a UTC send timestamp, independent body variants and supported attachment text. It never asks the models to execute actions. A bounded parser subprocess receives MIME over a pipe. Body and attachment locators refer to cleaned representations. Offsets count Unicode code points and end just after the last character. The worker retains only annotated selections, attachment status and evidence-linked summary statements. Attachment filenames are discarded. Detected never-disclose text is replaced with one block character per code point before persistence, preserving the locations of independent overlapping annotations.
 
-Qwen selects useful verbatim quotes and classifies sensitivity in separate passes. Presidio and local rules run on source text before slicing, including the context around a selected passage. The worker requires unique exact matches and omits uncertain passages. The single ordered summary is extractive. Qwen selects up to three complete statements from the full cleaned input. Each needs an exact match within one retained passage and passes through the detectors again. Missing input or conflicting body alternatives suppress the summary. Omitted or failed summary claims are tracked separately from source coverage. Statistical detectors can miss sensitive context or over-restrict ordinary text. Validate representative synthetic mail before granting access.
+Qwen selects useful verbatim quotes and classifies sensitivity in separate passes. Presidio and local rules run on source text before slicing, including the context around a selected passage. Selections and summaries may cite the subject, body or supported attachment text. Every quote must match exactly once in its claimed source. The worker rejects ambiguous or misattributed quotes without relocating them. Sensitivity tagging covers all sources, including sender and time. The single ordered summary is extractive. Qwen selects up to three complete statements from the full cleaned input. Each needs an exact match within one retained passage and passes through the detectors again. Missing input or conflicting body alternatives suppress the summary. Omitted or failed summary claims are tracked separately from source coverage. Statistical detectors can miss sensitive context or over-restrict ordinary text. Validate representative synthetic mail before granting access.
 
 ## Resource limits
 
@@ -51,4 +74,4 @@ Tune a new host with synthetic mail before connecting any inbox. Set `MAIL_CPU_T
 - MIME up to 10 MiB, up to 64 parts and 16 attachments of at most 5 MiB each. The parser child has 384 MiB address space, 12 CPU seconds and 20 seconds wall time. A parser failure permits one body-only attempt.
 - No external fetches, embedded document traversal, formula execution, OCR or macros. HTML extraction handles structural markup and common inline hiding, without a browser layout engine. PDFs use text geometry for simple left-to-right pages and a central two-column gutter. Unreadable pages are identified in attachment status. Complex layouts may be skipped or misordered.
 - Office archives up to 512 entries and 16 MiB uncompressed. Up to 32 PDF pages, 32 events, 16 sheets, 256 rows per sheet and 128 columns. CSV and XLSX use the first populated row as headers. XLSX formulas are unsupported.
-- At most 64 cleaned sources and 16,000 cleaned characters. Qwen accepts up to 6,000 input data tokens and 1,536 generated tokens per call within an 8,192-token context. Complete sources that cannot fit are skipped with partial coverage. A long response that overruns the generation limit can also cause a body-only retry or a failed job. An unprocessable message is never silently indexed as checked and empty.
+- At most 64 cleaned sources and 16,000 cleaned characters. Qwen accepts up to 6,000 input data tokens and 6,400 tokens for the rendered prompt. Each call allows 1 to 128 thinking tokens, a closing marker and separator, and up to 1,536 final tokens including the stop token within an 8,192-token context. Invalid boundaries, incomplete responses and malformed final JSON fail the pass. A failed summary cannot supply evidence. Complete sources that cannot fit are skipped with partial coverage. A long response that overruns the generation limit can also cause a body-only retry or a failed job. An unprocessable message is never silently indexed as checked and empty.

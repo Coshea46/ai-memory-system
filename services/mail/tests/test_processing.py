@@ -237,6 +237,50 @@ def single(text):
     return Document((Source("body_excerpt", text, "mime/1/text/plain"),), ())
 
 
+def test_interview_date_only_in_subject_supports_summary():
+    from mail.policy import DEFAULT, Taxonomy
+
+    subject = "Interview moved to 14 July"
+    document = parse(
+        f"Subject: {subject}\r\n\r\nPlease confirm you can attend.".encode()
+    )
+    scans = []
+
+    def qwen(task, sources):
+        if task == "sensitivity":
+            scans.append([s.kind for s in sources])
+            if sources[0].kind == "subject":
+                return [{"source": 0, "quote": "14 July", "category": "meeting_time"}]
+            return []
+        return [{"source": 0, "quote": subject}]
+
+    revision = Processor(qwen, no_entities).ingest(document)
+    header, statement = revision.segments
+    assert not revision.partial and not revision.summary_partial
+    assert header.kind == "subject" and header.text == subject
+    assert statement.kind == "summary_statement" and statement.text == subject
+    assert statement.evidence == (Evidence(0, 0, len(subject)),)
+    assert scans == [["subject", "body_excerpt"], ["summary_statement"]]
+    policy = Taxonomy.load(DEFAULT)
+    assert policy.render(revision.segments, statement, 0) is None
+    assert policy.render(revision.segments, statement, 3) == subject
+
+
+def test_body_quote_claiming_subject_is_rejected_without_reassignment():
+    document = parse(b"Subject: Interview update\r\n\r\nPlease confirm attendance.")
+
+    def qwen(task, sources):
+        if task == "sensitivity":
+            return []
+        return [{"source": 0, "quote": "Please confirm attendance."}]
+
+    revision = Processor(qwen, no_entities).ingest(document)
+    assert revision.partial and revision.summary_partial
+    assert [(s.kind, s.text) for s in revision.segments] == [
+        ("subject", "Interview update")
+    ]
+
+
 def test_exact_unicode_offsets_and_inherited_context():
     document = single("☀️ Intro. Visit clinic at 11am.")
     calls = []

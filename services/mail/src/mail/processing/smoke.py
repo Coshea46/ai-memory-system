@@ -54,7 +54,7 @@ def main():
     observed = {s.kind for s in result.segments}
     if not {"body_excerpt", "summary_statement"} <= observed:
         raise SystemExit("Qwen self-test failed to ground passage or summary")
-    print("Local Qwen3.5 OK, non-thinking template, exact evidence and summary scan")
+    print("Local Qwen3.5 OK, thinking enabled, exact evidence and summary scan")
     print(
         f"load_and_check_s={ready - started:.2f} process_s={time.monotonic() - ready:.2f} "
         f"max_rss_KiB={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}"

@@ -11,7 +11,7 @@ from mail.app import Open, Search
 from mail.db import Database
 from mail.embedding import MiniLM
 from mail.processing import Processor
-from mail.processing.smoke import _offline
+from mail.processing.smoke import _offline, check_presidio
 from mail.providers import Change, Grant, Page
 from mail.retrieval import Retrieval
 from mail.sync import Scheduler
@@ -68,6 +68,8 @@ def run(models, folder):
         f"search_open_s={finished - searching:.2f} elapsed_s={finished - started:.2f} "
         f"max_rss_KiB={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}"
     )
+    # Reuse the loaded transformer without including the extra probe in timings.
+    check_presidio(worker.processor.presidio)
 
 
 if __name__ == "__main__":
