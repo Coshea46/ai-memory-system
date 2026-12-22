@@ -6,24 +6,24 @@ from pathlib import Path
 
 from .records import SetupError
 
-QWEN = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
-SPACY = "en_core_web_sm-3.8.0"
-WHEEL = SPACY + ".whl"
+QWEN = "Qwen3.5-2B-Q4_K_M.gguf"
+SPACY_PACKAGE = "en_core_web_trf"
+SPACY = SPACY_PACKAGE + "-3.8.0"
+WHEEL = SPACY + "-py3-none-any.whl"
 ASSETS = {
     QWEN: (
-        "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/"
-        "91cad51170dc346986eccefdc2dd33a9da36ead9/" + QWEN,
-        1117320736,
-        "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+        "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/"
+        "f6d5376be1edb4d416d56da11e5397a961aca8ae/" + QWEN,
+        1280835840,
+        "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
     ),
     WHEEL: (
         "https://github.com/explosion/spacy-models/releases/download/"
         + SPACY
         + "/"
-        + SPACY
-        + "-py3-none-any.whl",
-        12806118,
-        "1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
+        + WHEEL,
+        457421864,
+        "272a31e9d8530d1e075351d30a462d7e80e31da23574f1b274e200f3fff35bf5",
     ),
 }
 

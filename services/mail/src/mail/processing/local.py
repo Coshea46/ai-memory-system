@@ -2,12 +2,13 @@
 
 import json
 import logging
+from itertools import islice
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from .assets import QWEN, SPACY, WHEEL, cpu_threads
-from .records import ProcessingError, Source, Span
+from .assets import QWEN, SPACY, SPACY_PACKAGE, WHEEL, cpu_threads
+from .records import ProcessingError, SetupError, Source, Span
 
 PRESIDIO = {
     "PERSON": "name",
@@ -97,7 +98,16 @@ class Presidio:
         with TemporaryDirectory() as temp, ZipFile(directory / WHEEL) as archive:
             # The exact archive digest is checked before this constructor runs.
             archive.extractall(temp)
-            engine.nlp = {"en": spacy.load(Path(temp) / "en_core_web_sm" / SPACY)}
+            nlp = spacy.load(Path(temp) / SPACY_PACKAGE / SPACY)
+        # Exercise the loaded weights before the worker can claim a job. Supply
+        # the initialized pipeline so Presidio never invokes its model downloader.
+        if (
+            f"{nlp.lang}_{nlp.meta['name']}-{nlp.meta['version']}" != SPACY
+            or not {"transformer", "ner"}.issubset(nlp.pipe_names)
+            or nlp("Mail startup check.")._.trf_data is None
+        ):
+            raise SetupError("Mail transformer unavailable")
+        engine.nlp = {"en": nlp}
         registry = RecognizerRegistry(
             recognizers=[
                 SpacyRecognizer(supported_entities=engine.get_supported_entities()),
@@ -126,10 +136,13 @@ class Presidio:
         ]
 
 
+PASSAGE_KINDS = {"subject", "body_excerpt", "attachment_excerpt"}
+
 PROMPTS = {
     "select": (
-        "Select useful exact passages with supporting context only from body_excerpt "
-        "or attachment_excerpt sources. Include full sentences or complete rows. "
+        "Extract each informative statement from the email, including instructions, "
+        "dates and times. Quote complete sentences or rows from body_excerpt or "
+        "attachment_excerpt. Include the complete subject if it conveys a fact. "
         "Never truncate a condition, denial or qualifier. Exclude greetings, "
         "uninterpretable fragments and boilerplate."
     ),
@@ -143,21 +156,33 @@ PROMPTS = {
     ),
     "summary": (
         "Generate one ordered extractive summary with up to three key statements. "
-        "Each statement must be a complete self-contained sentence copied from its "
-        "body_excerpt or attachment_excerpt source. Keep context, negations and conditions. "
+        "Copy the complete subject or complete self-contained sentences from "
+        "body_excerpt or attachment_excerpt. Keep context, negations and conditions. "
         "Do not combine sources. Skip unsupported or conflicting details."
     ),
 }
 
 
+PROMPT_TOKENS = 6400
+THINK_TOKENS = 128
+ANSWER_TOKENS = 1536
+
+
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate answer field")
+    return fields
+
+
 class Qwen:
     def __init__(self, directory: Path):
-        from llama_cpp import Llama
+        from llama_cpp import Llama, LlamaGrammar
+        from llama_cpp.llama_chat_format import Jinja2ChatFormatter
 
         threads = cpu_threads()
         self.model = Llama(
             model_path=str(directory / QWEN),
-            chat_format="chatml",
             n_ctx=8192,
             n_threads=threads,
             n_threads_batch=threads,
@@ -166,6 +191,88 @@ class Qwen:
             seed=0,
             verbose=False,
         )
+        metadata = self.model.metadata
+        if metadata.get("general.architecture") != "qwen35":
+            raise SetupError("Expected a Qwen3.5 model")
+        # Render the GGUF template directly. The chat completion wrapper does
+        # not expose enable_thinking and can fall back to another chat format.
+        self.formatter = Jinja2ChatFormatter(
+            template=metadata["tokenizer.chat_template"],
+            bos_token="",
+            eos_token=self.model.detokenize(
+                [self.model.token_eos()], special=True
+            ).decode(),
+        )
+        self._prompt("Mail startup check.", "{}")
+        self.end_think = self.model.tokenize(
+            b"</think>\n\n", add_bos=False, special=True
+        )
+        if self.model.detokenize(self.end_think[:1], special=True) != b"</think>":
+            raise SetupError("Missing Qwen thinking boundary")
+        (self.begin_think,) = self.model.tokenize(
+            b"<think>", add_bos=False, special=True
+        )
+        self.eos = self.model.token_eos()
+        # Bound the thinking phase in the sampler itself. Only the model's
+        # closing token can transition to the separately constrained answer.
+        end = f"<[{self.end_think[0]}]>"
+        self.thinking_grammar = LlamaGrammar.from_string(
+            f"root ::= (!{end}){{1,{THINK_TOKENS}}} {end}", verbose=False
+        )
+
+    @staticmethod
+    def _answer_grammar(schema, task):
+        from llama_cpp import LlamaGrammar
+        from llama_cpp.llama_grammar import json_schema_to_gbnf
+
+        rules = json_schema_to_gbnf(json.dumps(schema))
+        if task != "sensitivity":
+            # The pinned converter permits only one space. Allow Qwen to
+            # indent passage lists while keeping dense sensitivity tags compact.
+            rules = rules.replace('space ::= " "?', r'space ::= " "? | "\n" " "{0,8}')
+        return LlamaGrammar.from_string(rules, verbose=False)
+
+    def _generate(self, prompt, grammar):
+        # llama.cpp yields each token before decoding it. Resume the same
+        # context at the closing marker, applying the JSON grammar only then.
+        try:
+            thinking = self.model.generate(
+                prompt, temp=0, grammar=self.thinking_grammar
+            )
+            for i, token in enumerate(islice(thinking, THINK_TOKENS + 1)):
+                if token == self.end_think[0] and i:
+                    break
+                if token in (self.eos, self.begin_think, self.end_think[0]):
+                    raise ProcessingError("invalid_model_output")
+            else:
+                raise ProcessingError("model_output_limit")
+
+            final = self.model.generate(
+                self.end_think, reset=False, temp=0, grammar=grammar
+            )
+            tokens = []
+            for token in islice(final, ANSWER_TOKENS):
+                if token == self.eos:
+                    return self.model.detokenize(tokens)
+                if token in (self.begin_think, self.end_think[0]):
+                    raise ProcessingError("invalid_model_output")
+                tokens.append(token)
+            raise ProcessingError("model_output_limit")
+        finally:
+            self.model.reset()
+            self.model.input_ids.fill(0)
+
+    def _prompt(self, system: str, data: str) -> list[int]:
+        prompt = self.formatter(
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": data},
+            ],
+            enable_thinking=True,
+        ).prompt
+        if not prompt.endswith("<|im_start|>assistant\n<think>\n"):
+            raise SetupError("Unexpected Qwen thinking template")
+        return self.model.tokenize(prompt.encode(), add_bos=False, special=True)
 
     @staticmethod
     def _payload(sources):
@@ -178,11 +285,17 @@ class Qwen:
         return len(self.model.tokenize(data.encode())) <= 6000
 
     def __call__(self, task: str, sources: tuple[Source, ...]) -> list[dict]:
-        from llama_cpp import LlamaGrammar
-
         payload, data = self._payload(sources)
+        # Sensitivity classification scans every source, including all headers.
+        eligible = [
+            key
+            for key, source in zip(payload, sources, strict=True)
+            if task == "sensitivity" or source.kind in PASSAGE_KINDS
+        ]
+        if not eligible:
+            return []
         props = {
-            "source": {"type": "string", "enum": list(payload)},
+            "source": {"type": "string", "enum": eligible},
             "quote": {"type": "string"},
         }
         if task == "sensitivity":
@@ -201,23 +314,34 @@ class Qwen:
             + PROMPTS[task]
             + " Return a JSON array with fields "
             + ", ".join(props)
-            + ". Use the input field name as source. "
-            "Copy the quote exactly from the named source."
+            + ". The source must be the exact key containing the quote, one of "
+            + ", ".join(eligible)
+            + ". "
+            "Copy the quote verbatim. It must occur exactly once in that value. "
+            "Think in one short sentence, then close </think> immediately."
         )
-        if len(self.model.tokenize((system + data).encode())) > 6400:
+        prompt = self._prompt(system, data)
+        if len(prompt) > PROMPT_TOKENS:
             raise ProcessingError("model_input_limit")
-        answer = self.model.create_chat_completion(
-            messages=[
-                {"role": "system", "content": system},
-                {"role": "user", "content": data},
-            ],
-            temperature=0,
-            max_tokens=1536,
-            grammar=LlamaGrammar.from_json_schema(json.dumps(schema), verbose=False),
-        )["choices"][0]
-        if answer["finish_reason"] != "stop":
-            raise ProcessingError("model_output_limit")
-        results = json.loads(answer["message"]["content"])
+        final = self._generate(prompt, self._answer_grammar(schema, task))
+        try:
+            results = json.loads(final, object_pairs_hook=_unique_fields)
+        except (ValueError, RecursionError):
+            raise ProcessingError("invalid_model_output") from None
+        if not isinstance(results, list) or len(results) > 128:
+            raise ProcessingError("invalid_model_output")
         for item in results:
+            if (
+                not isinstance(item, dict)
+                or item.keys() != props.keys()
+                or item["source"] not in eligible
+                or not isinstance(item["quote"], str)
+                or not item["quote"].strip()
+                or (
+                    task == "sensitivity"
+                    and item["category"] not in props["category"]["enum"]
+                )
+            ):
+                raise ProcessingError("invalid_model_output")
             item["source"] = list(payload).index(item["source"])
         return results

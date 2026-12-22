@@ -1,0 +1,38 @@
+name: Mail models
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/mail-models.yml"
+      - "services/mail/Dockerfile"
+      - "services/mail/pyproject.toml"
+      - "services/mail/src/mail/processing/**"
+      - "services/mail/scripts/offline_publication.py"
+permissions:
+  contents: read
+jobs:
+  offline-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the CPU worker on Linux ARM64
+        run: |
+          docker build -t mail:test services/mail
+          docker run --rm --network none mail:test python -c '
+          import platform, sys, torch
+          assert platform.machine() == "aarch64" and sys.version_info[:2] == (3, 12)
+          assert torch.version.cuda is None and torch.version.hip is None
+          print(platform.platform(), sys.version, torch.__version__)'
+      - name: Download and verify the pinned models
+        run: |
+          mkdir models
+          for setup in mail.processing.setup mail.embedding; do
+            docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/models:/models" \
+              mail:test python -m "$setup" /models
+          done
+      - name: Check the transformer and synthetic publication offline
+        run: |
+          docker run --rm -i --network none --read-only --tmpfs /tmp:size=640m,mode=1777 \
+            -v "$PWD/models:/models:ro" mail:test python - /models \
+            < services/mail/scripts/offline_publication.py

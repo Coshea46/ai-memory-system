@@ -1,18 +1,12 @@
 # Running Mail and Gateway
 
-Start with the [dashboard and MCP contract](../../docs/services/mail-api.md), [provider configuration](PROVIDERS.md) and [model setup](MODELS.md). The implementation follows the [Mail service](../../docs/services/mail.md) and [logical schema](../../docs/services/mail-schema.md). Commands below run from the repository root. Use a 64-bit Linux host, Docker Engine with Compose v2 and Python 3.12. The tested host is x86-64. ARM64 Raspberry Pi builds and performance are unverified.
+Start with the [dashboard and MCP contract](../../docs/services/mail-api.md), [provider configuration](PROVIDERS.md) and [model setup](MODELS.md). The implementation follows the [Mail service](../../docs/services/mail.md) and [logical schema](../../docs/services/mail-schema.md). Commands below run from the repository root. Use a 64-bit Linux host, Docker Engine with Compose v2 and Python 3.12. See the [ARM64 build and offline checks](MODELS.md) before using a Raspberry Pi.
 
 ## First start
 
 1. On a private host, run `python3 services/mail/scripts/initialize.py` as the owner. This creates ignored files in `secrets/` without printing credentials or replacing existing files. The provider list and integration map start empty. Only Gateway and Mail share the newly generated internal service secret. The dashboard uses the owner's Tailscale identity. Create separate, revocable MCP connections under **AI Access**.
 2. The images use UID 1000. On a local rootful Docker installation, the secret files must be readable by that UID. Keep the directory mode 0700, the files mode 0600 and use a private owner or a narrowly scoped ACL. Protect the Docker daemon and storage. Never put credentials in an image, Compose environment, dashboard build, Git or command history.
-3. Follow [First run without accounts](MODELS.md#first-run-without-accounts) to build the image, install the three pinned models and check Qwen and Presidio offline. This is the only step that downloads weights. Keep models outside the application image and Git. To also exercise publication and retrieval offline, use the same image and model path.
-
-```sh
-docker run --rm -i --network none --read-only --tmpfs /tmp:size=192m,mode=1777 \
-  -v "$MAIL_MODELS_DIR:/models:ro" astra-mail:local \
-  python - /models < services/mail/scripts/offline_publication.py
-```
+3. Follow [First run without accounts](MODELS.md#first-run-without-accounts) to build Mail, explicitly install the three pinned models and [verify ingestion and retrieval offline](MODELS.md#offline-pi-checks-and-measurements). Keep weights outside the image and Git. Point Compose at the tested directory with `MAIL_MODELS_DIR` in the ignored `.env`.
 
 4. Follow the [Gateway setup](../gateway/README.md) for the private Tailscale Serve proxy, owner login and two independent HTTPS origins in your ignored `.env`. Use the dashboard's exact `GATEWAY_ORIGIN` without a trailing slash for provider callbacks. The owner and MCP listeners bind separately on loopback in Gateway's network namespace. Keep host ports unpublished and disable logging of query strings, headers and bodies. Mail needs outbound HTTPS only for configured providers.
 5. After configuring private Serve access, check the Compose configuration and service health. The first startup applies the migration automatically. The API can start without model assets for setup and status reporting. Wait for worker readiness before connecting an inbox. Missing or incompatible models produce `setup_required` and no jobs will be claimed. Repair the assets and restart Mail. An invalid taxonomy also blocks disclosures.

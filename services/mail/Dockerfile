@@ -3,7 +3,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
 ENV CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_CUDA=OFF -DGGML_OPENMP=ON -DLLAMA_CURL=OFF" CMAKE_BUILD_PARALLEL_LEVEL=2
 WORKDIR /app
 COPY pyproject.toml .
-RUN mkdir -p src/mail && touch src/mail/__init__.py && python -m venv /venv && /venv/bin/pip install --no-cache-dir '.[worker]'
+RUN mkdir -p src/mail && touch src/mail/__init__.py && python -m venv /venv \
+ && /venv/bin/pip install --no-cache-dir --find-links https://download.pytorch.org/whl/cpu/torch/ '.[worker]' \
+ && /venv/bin/pip check
 COPY src ./src
 RUN /venv/bin/pip install --no-cache-dir --force-reinstall --no-deps .
 

@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
-from .local import CATEGORIES, Presidio, Qwen
+from .local import CATEGORIES, PASSAGE_KINDS, Presidio, Qwen
 from .records import (
     Document,
     Evidence,
@@ -184,11 +184,10 @@ class Processor:
         self.qwen = qwen
         self.presidio = presidio
 
-    @staticmethod
-    def check(models: Path) -> None:
-        from .assets import check_assets
-
-        check_assets(models)
+    @classmethod
+    def check(cls, models: Path) -> None:
+        """Use the same verified runtime startup as the background worker."""
+        cls.load(models)
 
     @classmethod
     def load(cls, models: Path):
@@ -196,7 +195,9 @@ class Processor:
 
         check_assets(models, verify=True)
         try:
-            return cls(Qwen(models), Presidio(models))
+            # Release spaCy's temporary weight buffers before mapping the GGUF.
+            presidio = Presidio(models)
+            return cls(Qwen(models), presidio)
         except Exception:  # noqa: BLE001 - sanitize native runtime errors
             raise SetupError(
                 "Local inference runtime incompatible. Check Mail worker setup"
@@ -299,12 +300,12 @@ class Processor:
                 ranges.add((i, 0, len(s.text)))
         for selection in selected:
             i = selection["source"]
-            if sources[i].kind in {"subject", "sender", "sent_at"}:
-                continue
             loc = locate(sources[i].text, selection["quote"])
-            if loc is None:
+            if loc is None or sources[i].kind not in PASSAGE_KINDS:
                 partial = True
-            elif _record(sources[i]):
+            elif sources[i].kind == "subject" or _record(sources[i]):
+                # Retain one full subject for metadata and evidence, even if
+                # the selection is a shorter, uniquely grounded quote.
                 ranges.add((i, 0, len(sources[i].text)))
             else:
                 ranges.add((i, *loc))
@@ -337,7 +338,7 @@ class Processor:
             if (
                 not loc
                 or not _complete(text, *loc)
-                or not sources[i].kind.endswith("_excerpt")
+                or sources[i].kind not in PASSAGE_KINDS
                 or (_record(sources[i]) and loc != (0, len(text)))
             ):
                 incomplete = True
