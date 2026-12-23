@@ -16,7 +16,9 @@ dependencies = [
 worker = [
     "presidio-analyzer==2.2.366", "spacy==3.8.21", "llama-cpp-python==0.3.38",
     "thinc==10.0.0", "spacy-curated-transformers==0.3.1", "curated-transformers==0.1.1",
-    "curated-tokenizers==0.0.10", "torch==2.10.0+cpu",
+    "curated-tokenizers==0.0.10",
+    "torch==2.11.0+cpu; sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "torch==2.10.0+cpu; sys_platform != 'linux' or platform_machine != 'aarch64'",
 ]
 test = ["pytest>=8", "reportlab>=4"]
 

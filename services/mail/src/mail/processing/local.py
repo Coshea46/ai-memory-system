@@ -203,7 +203,8 @@ class Qwen:
                 [self.model.token_eos()], special=True
             ).decode(),
         )
-        self._prompt("Mail startup check.", "{}")
+        for thinking in (False, True):
+            self._prompt("Mail startup check.", "{}", thinking=thinking)
         self.end_think = self.model.tokenize(
             b"</think>\n\n", add_bos=False, special=True
         )
@@ -232,23 +233,24 @@ class Qwen:
             rules = rules.replace('space ::= " "?', r'space ::= " "? | "\n" " "{0,8}')
         return LlamaGrammar.from_string(rules, verbose=False)
 
-    def _generate(self, prompt, grammar):
+    def _think(self, prompt):
         # llama.cpp yields each token before decoding it. Resume the same
         # context at the closing marker, applying the JSON grammar only then.
-        try:
-            thinking = self.model.generate(
-                prompt, temp=0, grammar=self.thinking_grammar
-            )
-            for i, token in enumerate(islice(thinking, THINK_TOKENS + 1)):
-                if token == self.end_think[0] and i:
-                    break
-                if token in (self.eos, self.begin_think, self.end_think[0]):
-                    raise ProcessingError("invalid_model_output")
-            else:
-                raise ProcessingError("model_output_limit")
+        tokens = self.model.generate(prompt, temp=0, grammar=self.thinking_grammar)
+        for i, token in enumerate(islice(tokens, THINK_TOKENS + 1)):
+            if token == self.end_think[0] and i:
+                return
+            if token in (self.eos, self.begin_think, self.end_think[0]):
+                raise ProcessingError("invalid_model_output")
+        raise ProcessingError("model_output_limit")
 
+    def _generate(self, prompt, grammar, *, thinking):
+        try:
+            if thinking:
+                self._think(prompt)
+                prompt = self.end_think
             final = self.model.generate(
-                self.end_think, reset=False, temp=0, grammar=grammar
+                prompt, reset=not thinking, temp=0, grammar=grammar
             )
             tokens = []
             for token in islice(final, ANSWER_TOKENS):
@@ -262,15 +264,18 @@ class Qwen:
             self.model.reset()
             self.model.input_ids.fill(0)
 
-    def _prompt(self, system: str, data: str) -> list[int]:
+    def _prompt(self, system: str, data: str, *, thinking: bool) -> list[int]:
         prompt = self.formatter(
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": data},
             ],
-            enable_thinking=True,
+            enable_thinking=thinking,
         ).prompt
-        if not prompt.endswith("<|im_start|>assistant\n<think>\n"):
+        suffix = "<|im_start|>assistant\n<think>\n"
+        if not thinking:
+            suffix += "\n</think>\n\n"
+        if not prompt.endswith(suffix):
             raise SetupError("Unexpected Qwen thinking template")
         return self.model.tokenize(prompt.encode(), add_bos=False, special=True)
 
@@ -317,13 +322,17 @@ class Qwen:
             + ". The source must be the exact key containing the quote, one of "
             + ", ".join(eligible)
             + ". "
-            "Copy the quote verbatim. It must occur exactly once in that value. "
-            "Think in one short sentence, then close </think> immediately."
+            "Copy the quote verbatim. It must occur exactly once in that value."
         )
-        prompt = self._prompt(system, data)
+        thinking = task == "sensitivity"
+        if thinking:
+            system += " Think in one short sentence, then close </think> immediately."
+        prompt = self._prompt(system, data, thinking=thinking)
         if len(prompt) > PROMPT_TOKENS:
             raise ProcessingError("model_input_limit")
-        final = self._generate(prompt, self._answer_grammar(schema, task))
+        final = self._generate(
+            prompt, self._answer_grammar(schema, task), thinking=thinking
+        )
         try:
             results = json.loads(final, object_pairs_hook=_unique_fields)
         except (ValueError, RecursionError):

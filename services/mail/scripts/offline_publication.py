@@ -10,8 +10,7 @@ from pathlib import Path
 from mail.app import Open, Search
 from mail.db import Database
 from mail.embedding import MiniLM
-from mail.processing import Processor
-from mail.processing.smoke import _offline, check_presidio
+from mail.processing.smoke import TimedProcessor, _offline, check_presidio
 from mail.providers import Change, Grant, Page
 from mail.retrieval import Retrieval
 from mail.sync import Scheduler
@@ -28,6 +27,12 @@ class Input:
         )
 
 
+class TimedWorker(Worker):
+    def publish(self, job, revision, taxonomy):
+        with self.processor.measure("embed_publish"):
+            return super().publish(job, revision, taxonomy)
+
+
 def run(models, folder):
     db = Database(folder / "synthetic.sqlite")
     grant = Grant(
@@ -40,7 +45,8 @@ def run(models, folder):
     discovery.commit(claim, Page([Change("delivery", "1", db.clock())], "seen", False))
     started = time.monotonic()
     encoder = MiniLM(models)
-    worker = Worker(db, Input(), Processor.load(models), encoder)
+    encoder_ready = time.monotonic()
+    worker = TimedWorker(db, Input(), TimedProcessor.load(models), encoder)
     loaded = time.monotonic()
     if not worker.step():
         raise SystemExit("No synthetic job processed")
@@ -57,19 +63,25 @@ def run(models, folder):
     }
     searching = time.monotonic()
     result = reader.search(Search(**grant, arguments={"query": "workshop"}))
+    searched = time.monotonic()
     assert result["total"] == 1 and result["semantic"] == "ready"
     opened = reader.open(Open(**grant, arguments={"ref": result["results"][0]["ref"]}))
     finished = time.monotonic()
     assert opened["summaries"] and opened["excerpts"]
     assert b"routing-only-marker" not in db.path.read_bytes()
     print("Local ingestion, evidence, FTS5, embeddings, search and open passed")
+    worker.processor.report()
+    print(
+        f"minilm_load_s={encoder_ready - started:.3f} processor_load_s={loaded - encoder_ready:.3f} "
+        f"search_s={searched - searching:.3f} open_s={finished - searched:.3f}"
+    )
     print(
         f"load_s={loaded - started:.2f} ingest_publish_s={published - loaded:.2f} "
         f"search_open_s={finished - searching:.2f} elapsed_s={finished - started:.2f} "
         f"max_rss_KiB={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}"
     )
     # Reuse the loaded transformer without including the extra probe in timings.
-    check_presidio(worker.processor.presidio)
+    check_presidio(worker.processor.detector)
 
 
 if __name__ == "__main__":
