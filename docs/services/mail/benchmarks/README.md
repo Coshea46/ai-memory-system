@@ -1,20 +1,24 @@
 # Mail benchmarks
 
-No benchmark reports are indexed yet. For setup and existing offline checks, see [Mail models](../../../../services/mail/MODELS.md#offline-pi-checks-and-measurements).
+The current target is `sensitivity-detection`. No experiment reports are indexed yet. Consider a separate `pi-performance` target only after reviewing the sensitivity detection quality results.
 
-## Adding a benchmark
+For existing offline checks, see [Mail models](../../../../services/mail/MODELS.md#offline-pi-checks-and-measurements). The [legacy benchmark script](../../../../services/mail/scripts/benchmark.py) stays in place until the benchmark implementation PR handles it.
 
-Create one directory per benchmark named `YYYY-MM-DD-topic/`. Use the run date and a short, descriptive topic. Add a dated link here to the directory’s `README.md` with the question the benchmark answers.
+## Organising experiments
 
-Keep the overview short and link to separate Markdown files as needed.
+Use the same descriptive target name in both trees. Keep experiment IDs and run dates inside the target, without a date prefix on the target directory.
+
+- Put executable code in `services/mail/benchmarks/<benchmark-target>/`. Keep shared evaluation utilities at the target level and give each experiment its own subdirectory.
+- Mirror the target in `docs/services/mail/benchmarks/<benchmark-target>/`. Give each experiment a separate Markdown report and link it here once published. Include the experiment ID, date and question in the index entry.
+
+Group each report with its supporting files in the experiment’s directory. Include only files with evidence to share.
 
 | File | What to record |
 | --- | --- |
-| `README.md` | Question, scope, main finding and links to the supporting files |
-| `report.md` | Method, comparisons, limitations and conclusions |
+| `report.md` | Question, method, findings, comparisons, limitations and conclusions |
 | `config.md` | Hardware, software versions, settings and command to reproduce the run |
 | `manifest.md` | Code revision, model and dataset identifiers, sample counts and checksums |
 | `metrics.md` | Metric definitions, units, denominators and measured values |
 | `error-analysis.md` | Failure patterns and sanitised examples |
 
-Include only files with evidence to share. Keep executable scripts in [services/mail/scripts/](../../../../services/mail/scripts/). Keep large generated artefacts such as model weights, datasets and raw logs outside Git. Record their identifiers in the manifest and omit private mail and credentials.
+Keep large generated artefacts such as model weights, datasets and raw logs outside Git. Record their identifiers in the manifest and omit private mail and credentials.
