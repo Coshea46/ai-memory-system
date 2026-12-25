@@ -1,6 +1,6 @@
 # Mail sensitivity detection
 
-[Protocol and reports](../../../../docs/services/mail/benchmarks/2026-12-25-sensitivity-detection/README.md)
+[Protocol and reports](../../../../docs/services/mail/benchmarks/sensitivity-detection/README.md)
 
 Use Python 3.12 on x86-64 Linux with GCC, G++, make and libseccomp2. The optional benchmark dependencies stay outside the service. The scripts create synthetic messages in memory and use a temporary database for each job. They accept no mailbox or account settings.
 
@@ -64,7 +64,7 @@ The shortlist is empty. `bash services/mail/benchmarks/sensitivity-detection/pi.
 
 ## Inspect predictions
 
-Run `PYTHONPATH=services/mail/src python "$bench/shared/spans.py" RESULTS SPAN_OUTPUT` on the saved traces. This regenerates `annotations.jsonl`, `span-scores.csv` and `nervaluate.csv`. The script runs offset and one-to-one matching controls before export. See [the span protocol](../../../../docs/services/mail/benchmarks/2026-12-25-sensitivity-detection/spans.md) for the distinction between model-only scores, the full detector union and disclosure.
+Run `PYTHONPATH=services/mail/src python "$bench/shared/spans.py" RESULTS SPAN_OUTPUT` on the saved traces. This regenerates `annotations.jsonl`, `span-scores.csv` and `nervaluate.csv`. The script runs offset and one-to-one matching controls before export. See [the span protocol](../../../../docs/services/mail/benchmarks/sensitivity-detection/spans.md) for the distinction between model-only scores, the full detector union and disclosure.
 
 The first eight ranked-Qwen screen messages used four CPU threads, the remaining fourteen used two. These are different message blocks. The comparison cannot isolate a thread-count effect. The confirmation set uses four for ranked Qwen. Both encoder arms use two.
 
