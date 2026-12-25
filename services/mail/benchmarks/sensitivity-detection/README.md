@@ -69,3 +69,31 @@ Run `PYTHONPATH=services/mail/src python "$bench/shared/spans.py" RESULTS SPAN_O
 The first eight ranked-Qwen screen messages used four CPU threads, the remaining fourteen used two. These are different message blocks. The comparison cannot isolate a thread-count effect. The confirmation set uses four for ranked Qwen. Both encoder arms use two.
 
 `blocks.csv` separates the two matched message blocks. A blank count in this file means zero observed events. Timing fields without a measurement stay blank. `timings.csv` includes loading and first-job times, a median over all successful loaded jobs, and the median after the first job where available. No throughput is computed for selector replay.
+
+## Follow-up studies
+
+From the prepared environment above, run `bash "$bench/follow-up.sh" "$work"` to create three new output directories. Dependencies, weights, offline guard and CPU settings are unchanged. Allow several hours on a slow CPU. The command runs serially. Each study can also run separately with the commands inside the script. The shared evaluator verifies the expected sample order, checks visible text against Mail search and open, and writes annotations, counts, one-to-one scores and native nervaluate tables.
+
+| ID | Folder | Controlled change |
+| --- | --- | --- |
+| SD-04 | [few-shot](few-shot/) | Append 17 hand-authored demonstrations to the sensitivity prompt. Capture only synthetic final answers before validation. |
+| SD-05 | [calibration](calibration/) | Compare original and expanded description dictionaries for each encoder, sweep returned development confidence scores, then evaluate frozen thresholds through native decoding. |
+| SD-06 | [decoding](decoding/) | Isolate Qwen configuration changes, screen on development sources and re-run the selected alternative on the SD-04 challenge. |
+
+The two Qwen studies share six confirmation messages and their control traces. The decoding search uses separate development messages, with no access to confirmation answers during selection. SD-05 uses a different challenge. The benchmark commands accept only built-in synthetic cases. The offline inference code has no production entry point. Machine-readable evidence contains literal synthetic access values for offset checks. Do not adapt the raw-answer tracer to private inputs.
+
+Before running the studies, test the harness from the repository root.
+
+```bash
+PYTHONPATH="services/mail/src:services/mail/scripts:$bench/shared" \
+  python -m pytest -q services/mail/tests "$bench/shared"
+```
+
+To regenerate only the tables from saved traces, use the following commands. Set `out` to the directory containing the three extracted folders. Keep the local weights directory variable set for the offline wrappers. Report mode requires no inference.
+
+```bash
+PYTHONPATH="services/mail/src:services/mail/scripts:$bench/shared:$bench/few-shot" \
+  python "$bench/few-shot/report.py" "$out/sd04"
+bash "$bench/calibration/run.sh" "$out/sd05" report
+bash "$bench/decoding/run.sh" "$out/sd06" report
+```
