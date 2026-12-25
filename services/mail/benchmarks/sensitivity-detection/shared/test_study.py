@@ -15,6 +15,7 @@ from fixture import cases, labels
 @pytest.fixture()
 def follow(monkeypatch):
     root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root.parents[1] / "scripts"))
     for d in ("few-shot", "calibration", "decoding"):
         monkeypatch.syspath_prepend(str(root / d))
     return root
