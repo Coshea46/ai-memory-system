@@ -77,6 +77,7 @@ def export(base, dest):
         "base": ["base-paired"],
     }
     dest.mkdir(exist_ok=True, parents=True)
+    blocks = []
     by_case = []
     by_cat = []
     overview = []
@@ -92,6 +93,23 @@ def export(base, dest):
                 measures.append(
                     dict(
                         run=name,
+                        threads=cfg["threads"],
+                        jobs=len(data),
+                        post_first_s=round(
+                            median(
+                                [
+                                    r["ingest_s"]
+                                    for r in data[1:]
+                                    if "ingest_s" in r and r["status"] == "complete"
+                                ]
+                            ),
+                            3,
+                        )
+                        if any(
+                            "ingest_s" in r and r["status"] == "complete"
+                            for r in data[1:]
+                        )
+                        else "",
                         loaded=round(cfg["load_s"], 3),
                         first=round(data[0]["ingest_s"], 3)
                         if "ingest_s" in data[0]
@@ -108,6 +126,23 @@ def export(base, dest):
             if reference is None:
                 reference = ids
             assert reference == ids
+            if split == "test":
+                for start, end in [(0, 8), (8, 22)]:
+                    block = rows[start:end]
+                    threads = 4 if arm == "ids" and start == 0 else 2
+                    block_name = names[1] if arm == "ids" and start else names[0]
+                    assert str(
+                        read_run(base / (block_name + ".jsonl"))[0]["threads"]
+                    ) == str(threads)
+                    blocks.append(
+                        dict(
+                            arm=arm,
+                            threads=threads,
+                            first_index=start,
+                            **totals(block)[0],
+                            **timing(block),
+                        )
+                    )
             stats, cats = totals(rows)
             overview.append(dict(split=split, arm=arm, **stats))
             by_cat.extend(
@@ -123,6 +158,7 @@ def export(base, dest):
                     )
                 )
     for name, table in [
+        ("blocks", blocks),
         ("cases", by_case),
         ("categories", by_cat),
         ("quality", overview),
@@ -133,7 +169,7 @@ def export(base, dest):
             writer = csv.DictWriter(
                 f,
                 fieldnames=keys,
-                restval="" if name == "timings" else 0,
+                restval="" if name in ("timings", "blocks") else 0,
                 lineterminator="\n",
             )
             writer.writeheader()

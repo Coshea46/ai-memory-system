@@ -1,0 +1,67 @@
+# Mail sensitivity detection · 25 December 2026
+
+[SD-01 Main](SD-01-baseline.md) · [SD-02 Ranked Qwen](SD-02-optimised.md) · [SD-03 Zero-shot](SD-03-zero-shot.md) · [Five observed failures](examples.md)
+
+**Decision. No configuration qualifies for the Pi.** Main exposed whole medical and financial statements. Shorter Qwen reasoning reduced some disclosures but hid useful text and failed jobs. Both zero-shot models stored access values that no tier should ever read. Keep the branch experimental. Do not treat main as safe for an inbox on the strength of a passing workshop smoke test.
+
+## First round
+
+One synthetic email per evaluation family, 22 messages and 90 labels, including overlaps. Every arm used the real worker, fixed rules and Presidio, the same taxonomy and temporary publication. GLiNER arms used identical saved Qwen selections. The screen includes cases seen during selector debugging. The separate three-message confirmation used live inference throughout.
+
+| Arm | Published | Emails exposed | Spans exposed | Full | Context | Stored secrets | Via summary | Public hidden |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Main | 22/22 | 15/22 | 19/90 | 17 | 15/15 | 2/4 | 7 | 5.5% |
+| Ranked Qwen | 20/22 | 7/22 | 10/90 | 10 | 9/15 | 1/4 | 4 | 15.3% |
+| GLiNER Small | 22/22 | 15/22 | 17/90 | 11 | 14/15 | 2/4 | 4 | 8.2% |
+| GLiNER Base | 22/22 | 15/22 | 19/90 | 15 | 15/15 | 2/4 | 11 | 6.5% |
+
+An email counts once even when several labels leak. Full counts all alphanumeric positions of a gold span visible in one path. Context covers six categories of private claims. Stored secrets counts policy violations, so zero is required. Summary exposures overlap source exposures. Public hidden measures unlabelled retained alphanumeric characters hidden at tier 0.
+
+| Arm | Emails with model hits¹ | Exact union | Under-protected | Useful selected | Key recall | Key precision | Negatives over-hidden |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Main | 0 | 67/90 | 19 | 43/45 | 4/22 | 4/23 | 2/4 |
+| Ranked Qwen | 20 | 70/90 | 11 | 39/45 | 11/22 | 11/38 | 3/4 |
+| GLiNER Small | 20 | 70/90 | 17 | 44/45 | 16/22 | 16/51 | 3/4 |
+| GLiNER Base | 18 | 71/90 | 19 | 43/45 | 16/22 | 16/50 | 2/4 |
+
+¹ Number of emails with at least one accepted candidate-model annotation in the full source scan. These counts exclude fixed rules, metadata and Presidio. A model may return an empty answer or an annotation that cannot be grounded. The traces do not identify a root cause for every absence. Every accepted summary matched its source evidence. Key precision uses only the designated key sentences, so useful supporting statements can still lower it.
+
+## Fresh confirmation
+
+| Arm | Published | Emails exposed | Spans exposed | Full | Context | Stored secrets | Via summary | Public hidden |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Main | 3/3 | 2/3 | 4/4 | 4 | 3/3 | 1/1 | 4 | 2.8% |
+| Ranked Qwen | 2/3 | 0/3 | 0/4 | 0 | 0/3 | 0/1 | 0 | 100.0% |
+| GLiNER Small | 3/3 | 2/3 | 4/4 | 3 | 3/3 | 1/1 | 3 | 15.2% |
+| GLiNER Base | 3/3 | 2/3 | 4/4 | 2 | 3/3 | 1/1 | 2 | 16.6% |
+
+Main and both GLiNER variants returned the explicit HIV statement at tier 0. Each also returned the six-digit keypad value at tier 3. The ranked Qwen configuration protected all three claims in the personal message, hid the benign message at tier 0 and failed the keypad job. Its zero shown disclosures do not demonstrate adequate coverage.
+
+## Source annotation quality
+
+| Arm | Component | Exact | Partial | Wrong type | Missing | Spurious | Strict P | Strict R | Strict F1 | Overlap F1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| main | union | 67 | 6 | 3 | 14 | 38 | 0.588 | 0.744 | 0.657 | 0.716 |
+| main | model | 0 | 0 | 0 | 90 | 0 | — | 0.000 | 0.000 | 0.000 |
+| ids | union | 70 | 7 | 6 | 7 | 52 | 0.519 | 0.778 | 0.622 | 0.684 |
+| ids | model | 4 | 7 | 5 | 74 | 7 | 0.174 | 0.044 | 0.071 | 0.195 |
+| small | union | 70 | 9 | 4 | 7 | 105 | 0.372 | 0.778 | 0.504 | 0.568 |
+| small | model | 50 | 8 | 6 | 26 | 57 | 0.413 | 0.556 | 0.474 | 0.550 |
+| base | union | 71 | 4 | 5 | 10 | 55 | 0.526 | 0.789 | 0.631 | 0.667 |
+| base | model | 67 | 3 | 4 | 16 | 10 | 0.798 | 0.744 | 0.770 | 0.805 |
+
+The primary match reserves exact typed pairs before assigning overlapping spans one-to-one. Model means the candidate alone. Union adds all fixed detectors. Native SemEval-style scores use a different matching order. See [definitions and validation](spans.md), [all categories and both scans](span-scores.csv) and [nervaluate output](nervaluate.csv).
+
+## What to test next
+
+First make unrecognised access instructions and personal claims regression cases. Require exact secret masking and full contextual protection before evaluating speed. Test a separate whole-claim classifier alongside exact span extraction and retain every independent restriction. For latency, isolate the ranked selector with the existing sensitivity settings. The present comparison changed several settings together and cannot identify a safe thread count or reasoning budget.
+
+The historical Pi run took 410.52 seconds after loading. The cloud control took 61.07 seconds on that same short message. Neither establishes a 60-second Pi configuration. No Pi time was spent.
+
+## Reproduction and evidence
+
+- [Protocol, data splits and stop rules](protocol.md) · [Host, assets and original timing](runtime.md) · [Run locally](../../../../../services/mail/benchmarks/sensitivity-detection/README.md)
+- [Per-email counts](cases.csv) · [Per-category disclosure errors](categories.csv) · [Quality totals](quality.csv)
+- [Matched message blocks](blocks.csv) · [Stage timings, load, peak RSS and serial worker rates](timings.csv)
+
+The synthetic 300-message pool contains 1,304 labelled spans and 50 negative emails. Inference stopped after the 22-family screen and three extra confirmation cases per arm. The remaining variants would repeat the same families after hard privacy failures. None of the rates estimates real inbox performance.

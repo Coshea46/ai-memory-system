@@ -19,7 +19,7 @@ export CC=gcc CXX=g++ CMAKE_BUILD_PARALLEL_LEVEL=5
 export CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_CUDA=OFF -DGGML_OPENMP=ON -DLLAMA_CURL=OFF"
 python -m pip install --find-links https://download.pytorch.org/whl/cpu/torch/ \
   -c "$bench/shared/cloud.lock" './services/mail[worker,test]' \
-  'gliner2[local]==2.2.2' 'transformers==4.57.6' sentencepiece protobuf
+  'nervaluate==1.2.1' 'gliner2[local]==2.2.2' 'transformers==4.57.6' sentencepiece protobuf
 python -m pip check
 python -m mail.processing.setup "$MAIL_MODELS_DIR"
 python -m mail.embedding "$MAIL_MODELS_DIR"
@@ -60,3 +60,12 @@ python "$bench/shared/offline.py" "$bench/shared/recheck.py" "$MAIL_MODELS_DIR" 
 ## Pi 400
 
 The shortlist is empty. `bash services/mail/benchmarks/sensitivity-detection/pi.sh` exits with status 3 before accessing Docker. No candidate currently qualifies for target timing. A later passing Qwen configuration can be recorded in the shortlist with its thread count, context and thinking budget. The runner requires the existing verified ARM64 Mail image and weights. It mounts the benchmark, source, entry script and models read-only, disables networking, caps memory and runs one initial plus three loaded repetitions. No Compose, grants, inbox volume, service start, code build or installation is involved. It refuses an incompatible checkout. An encoder would require a separately qualified ARM64 image.
+
+
+## Inspect predictions
+
+Run `PYTHONPATH=services/mail/src python "$bench/shared/spans.py" RESULTS SPAN_OUTPUT` on the saved traces. This regenerates `annotations.jsonl`, `span-scores.csv` and `nervaluate.csv`. The script runs offset and one-to-one matching controls before export. See [the span protocol](../../../../docs/services/mail/benchmarks/2026-12-25-sensitivity-detection/spans.md) for the distinction between model-only scores, the full detector union and disclosure.
+
+The first eight ranked-Qwen screen messages used four CPU threads, the remaining fourteen used two. These are different message blocks. The comparison cannot isolate a thread-count effect. The confirmation set uses four for ranked Qwen. Both encoder arms use two.
+
+`blocks.csv` separates the two matched message blocks. A blank count in this file means zero observed events. Timing fields without a measurement stay blank. `timings.csv` includes loading and first-job times, a median over all successful loaded jobs, and the median after the first job where available. No throughput is computed for selector replay.

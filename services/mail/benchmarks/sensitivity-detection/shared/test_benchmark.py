@@ -220,3 +220,28 @@ def test_no_clearing_by_empty_encoder(monkeypatch):
     passage = revision.segments[0]
     assert passage.text == "█" * len(s.text)
     assert {span.detector for span in passage.spans} == {"presidio", "rule"}
+
+
+def test_matching_does_not_double_count():
+    from spans import metrics
+
+    scores = next(
+        metrics(
+            [
+                (
+                    [(0, 5, "health"), (2, 4, "meeting_time")],
+                    [(0, 4, "health"), (0, 5, "health"), (2, 4, "name")],
+                )
+            ]
+        )
+    )
+    assert scores["exact"] == 1 and scores["misclassified"] == 1
+    assert scores["spurious"] == 1 and scores["partial"] == 0
+    assert scores["strict_recall"] == 0.5
+
+
+def test_nervaluate_controls():
+    pytest.importorskip("nervaluate")
+    from spans import validate
+
+    validate()

@@ -6,7 +6,7 @@
 
 Debian 13, x86-64, AMD EPYC 9V74, nine logical CPUs visible to the process, 10,206,448 KiB physical memory reported by the guest, no swap. CPU only. Python 3.12.16. The processor model string includes the physical product's core count. The guest had nine available CPUs.
 
-The runtime used the repository's CPU-only build flags for llama-cpp-python 0.3.38 with native tuning disabled. It reported AVX2, FMA and OpenMP. All runs used two OpenMP threads, one OpenBLAS thread and disabled tokenizer parallelism. The four-thread SD-02 arm also changes MiniLM intra-operation threads. The service dependencies passed pip check. The benchmark process adds the experimental extraction packages without changing Mail.
+The runtime used the repository's CPU-only build flags for llama-cpp-python 0.3.38 with native tuning disabled. It reported AVX2, FMA and OpenMP. All runs used two OpenMP threads, one OpenBLAS thread and disabled tokenizer parallelism. The four-thread SD-02 block also changes MiniLM intra-operation threads. The service dependencies passed pip check. The benchmark process adds the experimental extraction packages without changing Mail.
 
 The first online-capable startup was stopped by automatic review on a native telemetry connection. All reported model runs used a Linux syscall filter before model imports, disabled ONNX telemetry and kept the smoke command's Python socket guard. An early overlapping third full worker was killed during loading and produced no measurements. Complete runs used fewer concurrent workers. Cloud runs overlapped, so timings describe observed execution under contention. Repeat serially for a controlled performance comparison. No account, user MIME, external inference or production database was involved.
 
