@@ -1,0 +1,56 @@
+{
+  "selected": "direct",
+  "config": {
+    "budget": 0
+  },
+  "loss": {
+    "main": 26,
+    "direct": 31,
+    "open-category": 31
+  },
+  "options": {
+    "main": {},
+    "cap32": {
+      "budget": 32
+    },
+    "template": {
+      "budget": 0,
+      "keep_directive": true
+    },
+    "direct": {
+      "budget": 0
+    },
+    "multiline": {
+      "budget": 0,
+      "lines": true
+    },
+    "open-category": {
+      "budget": 0,
+      "open_category": true
+    },
+    "descriptions": {
+      "budget": 0,
+      "extra": "labels"
+    },
+    "short-examples": {
+      "budget": 0,
+      "extra": "short"
+    },
+    "all-examples": {
+      "budget": 0,
+      "extra": "all"
+    },
+    "split": {
+      "budget": 0,
+      "separate": true
+    },
+    "sample": {
+      "budget": 0,
+      "sample": true
+    },
+    "ctx4096": {
+      "budget": 0,
+      "ctx": 4096
+    }
+  }
+}

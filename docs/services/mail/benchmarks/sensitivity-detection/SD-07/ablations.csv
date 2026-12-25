@@ -1,0 +1,13 @@
+arm,mode,jobs,blocked_sources,unselected,summaries0,summaries1,summaries2,summaries3,visible,public,tier0,tier1,tier2,tier3,exposed,blocked,hidden,fixed_only,secret_readable,qwen_only,shared
+control,observed,5,4,0,7,8,9,12,152,343,152,161,167,199,8,144,47,47,1,0,0
+examples,observed,5,3,0,0,1,4,9,67,343,67,67,118,150,0,99,177,0,0,114,63
+examples,no_summary_tags,5,3,0,0,1,4,9,67,343,67,67,118,150,0,99,177,0,0,114,63
+examples,no_grounded_source,5,3,0,,,,,181,343,181,190,212,244,5,99,63,63,1,0,0
+examples,no_false_never,5,3,0,,,,,112,343,112,117,174,206,0,99,132,11,0,69,52
+examples,tight_never,5,3,0,,,,,150,343,150,155,212,244,0,99,94,11,0,31,52
+examples,tight_all,5,3,0,,,,,181,343,181,190,212,244,0,99,63,63,0,0,0
+examples,drop_uncertain,5,2,0,,,,,112,343,112,120,171,237,0,12,219,42,0,114,63
+examples,drop_unresolved,6,2,0,,,,,79,343,79,79,130,162,0,87,177,0,0,114,63
+examples,drop_both,6,0,0,,,,,124,343,124,132,183,249,3,0,219,42,0,114,63
+examples,no_qwen_source,6,0,0,,,,,238,343,238,255,277,343,9,0,105,105,1,0,0
+tuned,observed,6,2,0,1,2,8,12,111,343,111,122,224,256,2,87,145,11,1,82,52

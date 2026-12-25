@@ -1,0 +1,21 @@
+{
+"deadline":"full due instruction: Return keys by Friday.",
+"meeting_time":"date or time, e.g. Friday, 8am, even inside deadlines",
+"course_code":"course identifier like PHY241, not inventory",
+"public_venue":"public place like Lark Museum",
+"name":"person or organisation like Al Grey",
+"email":"email like post@example.invalid",
+"phone":"phone like 01632 960045",
+"private_meeting":"whole personal request: Talk privately about our divorce.",
+"application_status":"full decision: Your bid was declined.",
+"student_id":"student number like U6149",
+"employee_id":"staff number like E4821",
+"health":"whole personal claim: I have asthma. Exclude health leaflets",
+"finance":"whole money claim: I owe rent. Exclude finance courses",
+"home_address":"residence like 4 Fern Road",
+"birth_date":"whole birth claim: Born on 8 June 1987.",
+"government_id":"passport or licence like CU884195",
+"legal":"whole case: My bail was denied.",
+"disciplinary":"whole misconduct claim: They reprimanded me for lateness.",
+"never":"only secret granting access like plum bird or 438271, password or account value, not parcel codes"
+}
