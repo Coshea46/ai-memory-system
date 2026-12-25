@@ -1,6 +1,6 @@
 # Gateway and the private owner dashboard
 
-Gateway serves the [dashboard](../../apps/dashboard/) and [owner API](../../docs/services/mail-api.md) on one private HTTPS origin. The [MCP client endpoint](#connect-an-mcp-client) has a different listener and origin. Mail owns the provider registrations, grants, processing queue and saved messages. Only Gateway can call its internal API. The current service registry contains Mail.
+Gateway serves the [dashboard](../../apps/dashboard/) and [owner API](../../docs/services/mail/api.md) on one private HTTPS origin. The [MCP client endpoint](#connect-an-mcp-client) has a different listener and origin. Mail owns the provider registrations, grants, processing queue and saved messages. Only Gateway can call its internal API. The current service registry contains Mail.
 
 ## First run on a new machine
 
@@ -65,7 +65,7 @@ In **AI Access**, choose **add LLM**, name the connection and save its one-time 
 
 The initial connection has no inbox grants unless the owner deliberately copies settings. Initialize and list tools to verify access without retrieving messages. **check connection** looks for an authenticated accepted MCP request. It cannot verify the identity of the model behind the client. Rotate a managed credential from the connection menu. Rotation invalidates the old credential and pending approvals. Revocation permanently disables the identity and clears grants. Existing file-configured clients rotate by replacing their unique secret under the same ID and recreating Gateway and the sidecar. Never repurpose an ID for a different caller.
 
-Supported protocol versions are 2025-11-25, 2025-06-18 and 2025-03-26. Use JSON replies over [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), `Content-Type: application/json`, `Accept: application/json, text/event-stream` and the negotiated `MCP-Protocol-Version` after initialization. Notifications return HTTP 202. GET returns 405. The only tools are [mail_search and mail_open](../../docs/services/mail-api.md#assistants). Automatic checked reads are the default. Optional [approval](../../docs/services/disclosure.md) needs a same-client retry within five minutes. Clients unable to retry cannot use approval mode.
+Supported protocol versions are 2025-11-25, 2025-06-18 and 2025-03-26. Use JSON replies over [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), `Content-Type: application/json`, `Accept: application/json, text/event-stream` and the negotiated `MCP-Protocol-Version` after initialization. Notifications return HTTP 202. GET returns 405. The only tools are [mail_search and mail_open](../../docs/services/mail/api.md#assistants). Automatic checked reads are the default. Optional [approval](../../docs/services/disclosure.md) needs a same-client retry within five minutes. Clients unable to retry cannot use approval mode.
 
 ## Synthetic verification
 

@@ -1,6 +1,6 @@
 # Running Mail and Gateway
 
-Start with the [dashboard and MCP contract](../../docs/services/mail-api.md), [provider configuration](PROVIDERS.md) and [model setup](MODELS.md). The implementation follows the [Mail service](../../docs/services/mail.md) and [logical schema](../../docs/services/mail-schema.md). Commands below run from the repository root. Use a 64-bit Linux host, Docker Engine with Compose v2 and Python 3.12. See the [ARM64 build and offline checks](MODELS.md) before using a Raspberry Pi.
+Start with the [dashboard and MCP contract](../../docs/services/mail/api.md), [provider configuration](PROVIDERS.md) and [model setup](MODELS.md). The implementation follows the [Mail service](../../docs/services/mail/architecture.md) and [logical schema](../../docs/services/mail/schema.md). Commands below run from the repository root. Use a 64-bit Linux host, Docker Engine with Compose v2 and Python 3.12. See the [ARM64 build and offline checks](MODELS.md) before using a Raspberry Pi.
 
 ## First start
 

@@ -36,9 +36,9 @@ Registration IDs must match `[A-Za-z0-9][A-Za-z0-9_.-]{0,127}` and be unique. Ke
 
 Use a dedicated test mailbox containing synthetic data. These steps involve real provider access and are separate from the deterministic suite.
 
-1. Open the [owner API](../../docs/services/mail-api.md) on Gateway using the dashboard session. Verify `GET /admin/mail/accounts` shows the expected registration and worker readiness.
+1. Open the [owner API](../../docs/services/mail/api.md) on Gateway using the dashboard session. Verify `GET /admin/mail/accounts` shows the expected registration and worker readiness.
 2. Start `POST /admin/mail/connect` with the registration ID. Navigate to the returned authorization URL in the same browser session and select the test account. Complete consent within ten minutes. Mail binds the one-use state and PKCE verifier to that session and application. A missing refresh grant fails authorization.
-3. On return, check the verified address. The account stays pending until **start sync**. Check that a reload still shows the pending setup and no scheduled sync. Confirm **New mail only** with `{"mode":"new"}` or choose a historical range in the [owner API](../../docs/services/mail-api.md#owner). Check that no LLM has received access.
+3. On return, check the verified address. The account stays pending until **start sync**. Check that a reload still shows the pending setup and no scheduled sync. Confirm **New mail only** with `{"mode":"new"}` or choose a historical range in the [owner API](../../docs/services/mail/api.md#owner). Check that no LLM has received access.
 4. Deliver a synthetic message. Trigger sync once and check the provider check time, pending work and searchable count. Restart the containers with their volumes attached and repeat after the initial access grant expires to test unattended refresh. Reconnect using the same identity if the provider rejects the grant. Use **add inbox** for a different inbox. Reconnect with a different account is rejected before any stored grant is replaced.
 
 ## Discovery and retention

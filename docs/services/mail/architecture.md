@@ -2,7 +2,7 @@
 
 Mail ingests messages from Gmail and Outlook and prepares searchable excerpts and summaries. It retains processed records on the Raspberry Pi. Raw MIME is used during processing and is not retained or exposed through the Mail API.
 
-See the [Mail setup guide](../../services/mail/README.md) for prerequisites and [owner and assistant contracts](mail-api.md) for the HTTP and MCP interfaces. Automated checks use synthetic provider responses.
+See the [Mail setup guide](../../../services/mail/README.md) for prerequisites and [owner and assistant contracts](api.md) for the HTTP and MCP interfaces. See the [logical schema](schema.md) for storage details and the [benchmark index](benchmarks/README.md) for evaluation reports. Automated checks use synthetic provider responses.
 
 ## Connecting inboxes
 
@@ -36,7 +36,7 @@ flowchart LR
 
 After the first immediate check, Mail checks activated inboxes on a configurable 5–10 minute interval. The owner can trigger a check through **sync now** in the dashboard. A manual check resets the polling interval from the time of the trigger. If the interval is ten minutes and the owner triggers a check after seven minutes, the next scheduled check is ten minutes after that trigger.
 
-Mail does not run concurrent syncs for the same account. New arrivals take priority over the initial import; historical messages are queued in reverse chronological order. The worker completes its current job before taking a higher-priority job. Queue entries contain only provider message references. See [provider discovery](../../services/mail/PROVIDERS.md#discovery-and-retention) for how Gmail handles unordered pages and Graph tracks a larger historical range. The last successful check is recorded only when the final poll page commits. Messages still waiting for fetch or processing count as pending. The searchable count covers published, compatible revisions.
+Mail does not run concurrent syncs for the same account. New arrivals take priority over the initial import; historical messages are queued in reverse chronological order. The worker completes its current job before taking a higher-priority job. Queue entries contain only provider message references. See [provider discovery](../../../services/mail/PROVIDERS.md#discovery-and-retention) for how Gmail handles unordered pages and Graph tracks a larger historical range. The last successful check is recorded only when the final poll page commits. Messages still waiting for fetch or processing count as pending. The searchable count covers published, compatible revisions.
 
 ## Message processing
 

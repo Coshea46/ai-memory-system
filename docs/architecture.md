@@ -2,7 +2,7 @@
 
 The system keeps chat records, saved memories and instructions on a Raspberry Pi so they can be used across AI assistants. The owner controls which sources each assistant can use and what it can see. The system can stop future disclosures; it cannot take back information an assistant has already received.
 
-The implemented slice is the [private dashboard and Gateway](../services/gateway/README.md) with [Mail](services/mail.md). The other services below describe the target design. The dashboard discovers available services through its local registry. Each service owns its own setup and needs explicit grants.
+The implemented slice is the [private dashboard and Gateway](../services/gateway/README.md) with [Mail](services/mail/architecture.md). The other services below describe the target design. The dashboard discovers available services through its local registry. Each service owns its own setup and needs explicit grants.
 
 ## System overview
 
@@ -44,7 +44,7 @@ flowchart LR
 | Component | Responsibility |
 | --- | --- |
 | Gateway | Authenticates assistant connections, exposes MCP tools and applies the owner's current access settings. |
-| [Mail](services/mail.md) | Reads email, processes useful passages and summaries locally, and returns only the views a caller may see. |
+| [Mail](services/mail/architecture.md) | Reads email, processes useful passages and summaries locally, and returns only the views a caller may see. |
 | University Utilities | Owns university connectors and course data. The EdStem connector runs on the Pi; EdStem itself does not. |
 | Chat Records | Keeps verbatim chats, saved memories, files and user-authored instructions. An extracted memory can point back to the original wording without replacing it. |
 | Calendar | Owns actual calendar events and availability. An email notice is not proof something is booked. |

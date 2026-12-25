@@ -61,7 +61,7 @@ The provider synchronisation position and polling state for one account.
 | `status` | Current provider state, such as ready, syncing, reconnect required, resync required or failed. |
 | `last_error_code` | Sanitised identifier for the latest relevant failure. Do not store raw upstream errors or credentials here. |
 
-[Migration 003](../../services/mail/src/mail/003.sql) keeps the original connection-time boundary and stored range for accounts with an explicit import choice, preserving their cursors and jobs. For previously unconfirmed accounts it fences old claims and clears the polling baseline. It preserves the records for owner cleanup.
+[Migration 003](../../../services/mail/src/mail/003.sql) keeps the original connection-time boundary and stored range for accounts with an explicit import choice, preserving their cursors and jobs. For previously unconfirmed accounts it fences old claims and clears the polling baseline. It preserves the records for owner cleanup.
 
 The `eligible_messages` view limits worker claims, indexing and assistant retrieval to active inboxes and the confirmed receipt window. Newly selected `new` mode excludes messages received at the exact activation instant. Historical modes include that instant in the new-arrival poll and exclude it from backfill. The owner can still clean up any earlier locally retained records.
 
