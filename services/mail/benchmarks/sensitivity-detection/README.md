@@ -1,0 +1,62 @@
+# Mail sensitivity detection
+
+[Protocol and reports](../../../../docs/services/mail/benchmarks/2026-12-25-sensitivity-detection/README.md)
+
+Use Python 3.12 on x86-64 Linux with GCC, G++, make and libseccomp2. The optional benchmark dependencies stay outside the service. The scripts create synthetic messages in memory and use a temporary database for each job. They accept no mailbox or account settings.
+
+## Setup
+
+Start at the repository root. Use an empty directory for new weights. Setup requires network access. Allow several GB for weights, wheels, temporary files and the compiler.
+
+```bash
+set -euo pipefail
+bench=services/mail/benchmarks/sensitivity-detection
+work=$(mktemp -d)
+python3.12 -m venv "$work/venv"
+source "$work/venv/bin/activate"
+export MAIL_MODELS_DIR="$work/models"
+export CC=gcc CXX=g++ CMAKE_BUILD_PARALLEL_LEVEL=5
+export CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_CUDA=OFF -DGGML_OPENMP=ON -DLLAMA_CURL=OFF"
+python -m pip install --find-links https://download.pytorch.org/whl/cpu/torch/ \
+  -c "$bench/shared/cloud.lock" './services/mail[worker,test]' \
+  'gliner2[local]==2.2.2' 'transformers==4.57.6' sentencepiece protobuf
+python -m pip check
+python -m mail.processing.setup "$MAIL_MODELS_DIR"
+python -m mail.embedding "$MAIL_MODELS_DIR"
+python "$bench/shared/assets.py" "$MAIL_MODELS_DIR"
+```
+
+The worker verifies Qwen, spaCy and MiniLM on load. The GLiNER installer checks the revision and SHA-256 manifest before use. Run inference in a separate step. The Linux wrapper denies networking before native imports, checks the filter works, disables ONNX telemetry and sets Hugging Face offline mode. It aborts if seccomp is unavailable.
+
+## Reproduce the comparison
+
+```bash
+bash "$bench/reproduce.sh" "$work"
+```
+
+The command prints a new results directory and runs serially to cap memory use. Budget at least an hour for the full CPU comparison, depending on the host. Keep the per-run JSONL files to regenerate the CSV tables. The first line holds configuration and loading times. Subsequent lines hold synthetic traces. No reasoning tokens are saved.
+
+Run a smaller test independently, in the same activated environment.
+
+```bash
+bash "$bench/baseline/run.sh" --split dev --limit 1 > "$work/control.jsonl"
+bash "$bench/optimised/run.sh" --split dev --limit 1 > "$work/ids.jsonl"
+bash "$bench/zero-shot/run.sh" small --split dev --limit 1 > "$work/small.jsonl"
+python "$bench/shared/score.py" "$work/small.jsonl"
+```
+
+Use `--start` and `--limit` to cover a contiguous slice. There are 80 development and 220 test rows. The separate `confirm` split has three messages. For an ablation, change one of `MAIL_CPU_THREADS`, `--ctx` or `--think` on the optimised command. The zero-shot runner accepts `small` or `base`, a probability threshold and a JSON file of descriptions via `--schema`. Preserve every taxonomy key. Boot a separate process for each variant. The shortened context and encoder cap reject oversized inputs.
+
+The paired GLiNER runs reuse actual Qwen IDs from `rank.py`, keyed by a digest of all parsed sources. Only the selector is replayed. The separate confirmation calls run every model live. To repeat the rejected selector pilot, use `bash "$bench/zero-shot/run.sh" small --pilot --split test --limit 22`. Never count failed jobs as successful redactions.
+
+Use `python "$bench/shared/aggregate.py" RESULTS NEW_TABLE_DIR` to score the full set of saved traces. A missing search hit is a validation failure. To repeat only the retrieval check on a historical trace, run the command below with a different output path. It re-publishes the same synthetic revision, asserts identical views and preserves original timings.
+
+```bash
+PYTHONPATH="services/mail/src:services/mail/scripts:$bench/shared" \
+python "$bench/shared/offline.py" "$bench/shared/recheck.py" "$MAIL_MODELS_DIR" \
+  "$work/ids.jsonl" > "$work/ids-rechecked.jsonl"
+```
+
+## Pi 400
+
+The shortlist is empty. `bash services/mail/benchmarks/sensitivity-detection/pi.sh` exits with status 3 before accessing Docker. No candidate currently qualifies for target timing. A later passing Qwen configuration can be recorded in the shortlist with its thread count, context and thinking budget. The runner requires the existing verified ARM64 Mail image and weights. It mounts the benchmark, source, entry script and models read-only, disables networking, caps memory and runs one initial plus three loaded repetitions. No Compose, grants, inbox volume, service start, code build or installation is involved. It refuses an incompatible checkout. An encoder would require a separately qualified ARM64 image.
