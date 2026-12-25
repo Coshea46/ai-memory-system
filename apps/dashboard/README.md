@@ -1,6 +1,6 @@
 # Owner dashboard
 
-Gateway serves the files in `src/` directly on its private admin origin. No frontend build or package installation is needed. Start with [Gateway setup](../../services/gateway/README.md), [Mail setup](../../services/mail/README.md) and the [owner API](../../docs/services/mail-api.md).
+Gateway serves the files in `src/` directly on its private admin origin. No frontend build or package installation is needed. Start with [Gateway setup](../../services/gateway/README.md), [Mail setup](../../services/mail/README.md) and the [owner API](../../docs/services/mail/api.md).
 
 On a fresh installation open **Overview** and choose **set up a service**. In **Services** choose **Mail**. After the provider confirms the account, sync waits for a range and **start sync**. **AI Access** works before Mail setup. Use **add LLM** and save the one-time credential in a compatible client. Listing MCP tools verifies connectivity without reading an email. Use the Mail tile to choose specific inboxes. Set approval and response retention in the LLM’s **Advanced Settings**. The menu next to the LLM name has connection help, copying, rotation for managed credentials and revocation.
 

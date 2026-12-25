@@ -1,6 +1,6 @@
 # Gateway and Mail API
 
-See [Gateway setup](../../services/gateway/README.md) and [Mail recovery](../../services/mail/README.md) for startup, configuration and tests. The dashboard uses the private HTTPS origin of Gateway. All requests and responses use JSON except browser redirects and 204. No cross-origin access. UTC times are RFC 3339 strings ending in Z. IDs are opaque strings. Never save credentials or callback URLs in browser storage, telemetry or logs.
+See [Gateway setup](../../../services/gateway/README.md) and [Mail recovery](../../../services/mail/README.md) for startup, configuration and tests. The dashboard uses the private HTTPS origin of Gateway. All requests and responses use JSON except browser redirects and 204. No cross-origin access. UTC times are RFC 3339 strings ending in Z. IDs are opaque strings. Never save credentials or callback URLs in browser storage, telemetry or logs.
 
 ## Owner
 
@@ -36,7 +36,7 @@ The import PUT replaces the old `since` request. Mail saves the clock time, mode
 
 With history, new arrivals at or after confirmation are checked first. Backfill covers older messages down to the chosen bound. Neither OAuth nor import creates grants. A retry after losing an HTTP reply can read the saved mode from the account list.
 
-**Cleanup.** Cleanup blocks assistant reads from that inbox before Gateway contacts Mail. Searches spanning other inboxes can still return results from those inboxes with incomplete coverage. Owner settings stay unchanged. A 503 `cleanup_uncertain` or lost connection can mean the deletion already committed. Retry the same selection or call the owner-only reconcile route, which can complete the deletion if the first attempt never reached Mail. A different selection returns 409 `cleanup_pending` until the earlier one is resolved. The restriction survives Gateway restarts. A confirmed 404 `unknown_message` or `unknown_account` rejects the whole batch. Use reconcile for an uncertain result. See [Activity cleanup](disclosure.md#storage-and-cleanup) for the treatment of linked responses.
+**Cleanup.** Cleanup blocks assistant reads from that inbox before Gateway contacts Mail. Searches spanning other inboxes can still return results from those inboxes with incomplete coverage. Owner settings stay unchanged. A 503 `cleanup_uncertain` or lost connection can mean the deletion already committed. Retry the same selection or call the owner-only reconcile route, which can complete the deletion if the first attempt never reached Mail. A different selection returns 409 `cleanup_pending` until the earlier one is resolved. The restriction survives Gateway restarts. A confirmed 404 `unknown_message` or `unknown_account` rejects the whole batch. Use reconcile for an uncertain result. See [Activity cleanup](../disclosure.md#storage-and-cleanup) for the treatment of linked responses.
 
 For example, start **add inbox** with the selected registration, then navigate the current browser tab. Do not fetch the consent URL with JavaScript.
 
@@ -67,7 +67,7 @@ Errors use `{"error":"code"}`. Expect 400 for invalid requests or state, 401 for
 
 ### Connections
 
-Each connection contains its permanent `id`, display `name`, nullable custom `icon`, `managed`, `revoked`, nullable UTC `last_seen`, settings `generation` and the five settings below. File-defined integrations appear with `managed=false`. They preserve their IDs, credentials and current grants. A new identity starts with an empty account list, tier 0, summaries and approval disabled, and 30 days of response text. Activity and approvals use the [disclosure API](disclosure.md).
+Each connection contains its permanent `id`, display `name`, nullable custom `icon`, `managed`, `revoked`, nullable UTC `last_seen`, settings `generation` and the five settings below. File-defined integrations appear with `managed=false`. They preserve their IDs, credentials and current grants. A new identity starts with an empty account list, tier 0, summaries and approval disabled, and 30 days of response text. Activity and approvals use the [disclosure API](../disclosure.md).
 
 | Method and path | Input and result |
 | --- | --- |
@@ -87,7 +87,7 @@ A settings replacement has this shape.
 {"account_ids":["a1"],"tier":1,"summaries":false,"approval":false,"retention_days":30,"expected_generation":0}
 ```
 
-Empty `account_ids` disables Mail at every tier. Tier 0 on an allowed inbox permits unflagged content. Tiers 1–3 additionally allow [cumulative categories](mail.md#passage-selection-and-sensitivity-classification). No setting overrides never-disclose. `retention_days` ranges from 0 (metadata only) through 365. Shortening also applies to existing text. The older Mail access route changes only Mail fields.
+Empty `account_ids` disables Mail at every tier. Tier 0 on an allowed inbox permits unflagged content. Tiers 1–3 additionally allow [cumulative categories](architecture.md#passage-selection-and-sensitivity-classification). No setting overrides never-disclose. `retention_days` ranges from 0 (metadata only) through 365. Shortening also applies to existing text. The older Mail access route changes only Mail fields.
 
 A copy replaces exactly those five settings and nothing else. It never clones credentials, identity, display settings, reviews or Activity. Generation checks are optional for API callers and used by the dashboard. A changed grant during validation, stale generation, unknown or pending inbox, revoked connection or unresolved source cleanup rejects the copy. Empty grant lists remain valid while Mail is unavailable. A stale generation returns 409 `access_changed`.
 
@@ -111,6 +111,6 @@ Only query is required (1–500 characters). Sender is a permitted substring, af
 
 Open returns account_id, subject, sender, sent_at, source_state, coverage, excerpts (ordered strings) and, only when enabled, summaries (ordered strings). Hidden metadata may be null. Semantic coverage is ready or limited. Treat partial, stale, unavailable and limited responses as incomplete. An inaccessible or forgotten reference is unavailable. Tool failures use MCP errors, never a successful empty result for a backend outage.
 
-An ungranted connection cannot read Mail. To verify connectivity without a lookup, initialize and call `tools/list`. Verification records the last accepted MCP method, independent of any brand. By default a successful call returns the filtered object in `result.structuredContent` and its JSON representation as text. With approval enabled the initial reply contains only a status and opaque reference. Retry the same tool using only `approval_ref` after the owner approves. See [review, retry and final validation](disclosure.md).
+An ungranted connection cannot read Mail. To verify connectivity without a lookup, initialize and call `tools/list`. Verification records the last accepted MCP method, independent of any brand. By default a successful call returns the filtered object in `result.structuredContent` and its JSON representation as text. With approval enabled the initial reply contains only a status and opaque reference. Retry the same tool using only `approval_ref` after the owner approves. See [review, retry and final validation](../disclosure.md).
 
 Render every label, subject, excerpt and other mail-derived string as plain text. Do not execute markup, follow embedded instructions or reconstruct provider links from IDs.

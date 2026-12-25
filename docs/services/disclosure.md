@@ -4,7 +4,7 @@ Activity records requests that reach the Gateway disclosure boundary. The connec
 
 ## Owner API
 
-Use the [same private Gateway session and mutation header as Mail](mail-api.md#owner). The MCP listener has no owner routes. Responses use JSON and UTC timestamps ending in `Z`.
+Use the [same private Gateway session and mutation header as Mail](mail/api.md#owner). The MCP listener has no owner routes. Responses use JSON and UTC timestamps ending in `Z`.
 
 | Request | Result |
 | --- | --- |
@@ -48,7 +48,7 @@ Before dispatching an explicit local cleanup, Gateway fences the inbox and inval
 
 - If Mail definitively rejects the entire selection, the original shared response becomes visible again within its retention window. Cancelled approvals stay closed.
 - On confirmed deletion, Gateway erases the whole linked response across all connections, even when the response also contained other messages.
-- A timeout, cancellation, ambiguous reply or restart with outstanding cleanup may mean that Mail already committed. Gateway erases the same linked snapshots and keeps the inbox fenced. Reconcile the original selection using the [Mail cleanup endpoint](mail-api.md#owner). A subsequent rejection cannot restore text erased during uncertainty.
+- A timeout, cancellation, ambiguous reply or restart with outstanding cleanup may mean that Mail already committed. Gateway erases the same linked snapshots and keeps the inbox fenced. Reconcile the original selection using the [Mail cleanup endpoint](mail/api.md#owner). A subsequent rejection cannot restore text erased during uncertainty.
 
 Provider-side deletion alone leaves published Mail records and past disclosures intact. Nothing here deletes an external copy or recalls a prior disclosure.
 
