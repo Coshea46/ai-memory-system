@@ -11,6 +11,7 @@
 | [SD-04 · Few-shot Qwen](SD-04-few-shot.md) | Examples replaced empty arrays with grounded tags. They also suppressed ordinary text and introduced an absent quote. | Reject |
 | [SD-05 · GLiNER calibration](SD-05-calibration.md) | All ten settings stored both access values. Improved entity scores did not resolve whole-claim failures. | Reject |
 | [SD-06 · Qwen decoding](SD-06-decoding.md) | Direct mode exposed a legal decision and a passphrase at tier 2 through both paths. | Reject |
+| [SD-07 · Character diagnosis](SD-07-diagnosis.md) | Whole-line source tags and blocked sources explain the public-text loss. | Keep fail-closed checks |
 
 The following tables describe SD-01 through SD-03. The two later Qwen studies share a fresh six-message challenge. The GLiNER study uses a separate ten-message challenge. Do not pool their denominators.
 
