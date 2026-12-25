@@ -1,0 +1,4 @@
+run,emails,negative,gold,useful,key,complete,partial,summary_partial,exact,extra,scored,public_chars,over_chars,negative_flagged,blocked_sources,summaries,key_hit,relevant,chosen,selected_useful,useful_choices,summary_check,no_summary,retained_public,hidden_public,under,full_leak,excerpt_leak,summary_leak,leak,unretained,tier0,tier1,tier2,context,context_leak,context_under,context_exact,emails_leak,tier3,never_gold,never_stored,failed,negative_redacted,public_visible,unpublished_public
+control-challenge,6,1,21,19,6,5,2,1,8,22,21,343,134,1,4,12,4,4,13,13,13,4,2,199,47,9,8,8,8,8,8,8,8,6,7,7,7,0,3,1,1,1,1,0,152,144
+examples-challenge,6,1,21,19,6,5,1,2,13,25,21,343,219,1,3,9,3,3,13,13,13,3,3,244,177,3,0,0,0,0,5,0,0,0,7,0,3,4,0,0,1,0,1,0,67,99
+tuned-challenge,6,1,21,19,6,6,2,2,13,25,21,343,187,1,2,12,4,4,13,13,13,4,2,256,145,4,2,2,2,2,4,0,0,2,7,1,3,4,2,1,1,1,0,0,111,87

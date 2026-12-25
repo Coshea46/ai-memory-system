@@ -4,6 +4,16 @@
 
 **Decision. No configuration qualifies for the Pi.** Main exposed whole medical and financial statements. Shorter Qwen reasoning reduced some disclosures but hid useful text and failed jobs. Both zero-shot models stored access values that no tier should ever read. Keep the branch experimental. Do not treat main as safe for an inbox on the strength of a passing workshop smoke test.
 
+## Follow-up experiments · 25 December 2026
+
+| Experiment | Observed outcome | Decision |
+| --- | --- | --- |
+| [SD-04 · Few-shot Qwen](SD-04-few-shot.md) | Examples replaced empty arrays with grounded tags. They also suppressed ordinary text and introduced an absent quote. | Reject |
+| [SD-05 · GLiNER calibration](SD-05-calibration.md) | All ten settings stored both access values. Improved entity scores did not resolve whole-claim failures. | Reject |
+| [SD-06 · Qwen decoding](SD-06-decoding.md) | Direct mode exposed a legal decision and a passphrase at tier 2 through both paths. | Reject |
+
+The following tables describe SD-01 through SD-03. The two later Qwen studies share a fresh six-message challenge. The GLiNER study uses a separate ten-message challenge. Do not pool their denominators.
+
 ## First round
 
 One synthetic email per evaluation family, 22 messages and 90 labels, including overlaps. Every arm used the real worker, fixed rules and Presidio, the same taxonomy and temporary publication. GLiNER arms used identical saved Qwen selections. The screen includes cases seen during selector debugging. The separate three-message confirmation used live inference throughout.
