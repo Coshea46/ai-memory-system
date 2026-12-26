@@ -1,0 +1,127 @@
+"""Independent authored examples. Domain words may overlap, underlying scenarios differ."""
+
+from corpus import CATS
+
+BANK = [
+    [
+        "I am being treated for pneumonia.",
+        "My GP prescribed sleeping tablets.",
+        "I had my appendix removed.",
+        "I am allergic to peanuts.",
+        "My anxiety has got worse.",
+        "My doctor suspects arthritis.",
+        "I feel sick after taking the pills.",
+        "My tests showed kidney failure.",
+        "They admitted me with a head injury.",
+        "I was diagnosed with high blood pressure.",
+        "I have a fever.",
+        "I am in recovery after a stroke.",
+    ],
+    [
+        "I cannot afford the bus fare.",
+        "My salary is down again.",
+        "I applied for debt relief.",
+        "I am in arrears with the mortgage.",
+        "My overdraft is nearly maxed out.",
+        "The lender repossessed my car.",
+        "There is nothing left in my bank account.",
+        "I am unable to pay my tax bill.",
+        "My income has doubled.",
+        "I have an outstanding balance.",
+        "My credit score is poor.",
+        "I am behind with the instalments.",
+    ],
+    [
+        "The divorce proceedings are underway.",
+        "I am accused of fraud in court.",
+        "The defendant filed a counterclaim against me.",
+        "I was arrested for theft.",
+        "I am appealing the verdict.",
+        "I have to give evidence at trial.",
+        "The lawyer filed my petition.",
+        "I received a restraining order.",
+        "My lawyer says I should plead guilty.",
+        "I was found innocent.",
+        "The jury convicted me.",
+        "I am seeking damages for negligence.",
+    ],
+    [
+        "I was suspended for breaking the rules.",
+        "I lost my job for leaking data.",
+        "The headteacher gave me detention.",
+        "I was disciplined for a safety violation.",
+        "I am being investigated for harassment.",
+        "I have received a written reprimand.",
+        "The committee sanctioned me for unsporting conduct.",
+        "My employer accused me of abusing expenses.",
+        "I was put on probation over my behaviour.",
+        "I was found guilty of plagiarism.",
+        "The formal complaint against me was upheld.",
+        "Management penalised me for missing a shift.",
+    ],
+    [
+        "My scholarship application succeeded.",
+        "They put my job application on hold.",
+        "I was selected for the course.",
+        "I have not been shortlisted.",
+        "My request for funding was accepted.",
+        "I got an offer from the university.",
+        "I was turned down for the role.",
+        "My application is under review.",
+        "I was invited for an interview.",
+        "I am through to the next stage.",
+        "They rejected my nomination.",
+        "I got into the academy.",
+    ],
+    [
+        "Meet me in confidence about the adoption.",
+        "Please see me alone about our marriage.",
+        "Let's meet privately to discuss a delicate issue.",
+        "I need to talk to you in secret.",
+        "Join me for a confidential conversation.",
+        "Can we talk away from the team?",
+        "Keep our appointment strictly between us.",
+        "Let's discuss my affair behind closed doors.",
+        "Can I have a quiet word with just you?",
+        "Please arrange a one to one about my divorce.",
+        "I only want to discuss the family problem with you.",
+        "No one else can attend our discussion.",
+    ],
+    [
+        "The bank is closed.",
+        "Bring the new display panels.",
+        "The application portal is online.",
+        "My desk needs a repair.",
+        "The private room is available.",
+        "Who wrote the first aid textbook?",
+        "The legal team published a leaflet.",
+        "We sell hearing aids.",
+        "Check the balance on the scales.",
+        "Court bookings are open.",
+        "The appeal for volunteers went out.",
+        "The case closes with a zip.",
+        "My parcel arrived damaged.",
+        "The investigation manual was updated.",
+        "The class discusses the cost of living.",
+        "There is a delay at the airport.",
+        "The doctor's conference has started.",
+        "Download the registration pack.",
+        "Keep the windows open.",
+        "Mark the door with a sign.",
+        "I sent the agenda.",
+        "Please do not move the private boxes.",
+        "The history book mentions the trial.",
+        "The recruitment fair needs a poster.",
+    ],
+]
+
+
+def bank(augment=False):
+    for j, items in enumerate(BANK):
+        for text in items:
+            for prefix in (
+                ["", "Update from me. ", "Please note: ", "For your records, "]
+                if augment
+                else [""]
+            ):
+                yield prefix + text, CATS[j] if j < len(CATS) else "public"
