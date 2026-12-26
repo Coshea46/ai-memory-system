@@ -32,4 +32,8 @@ bash worker.sh "$out" locks replay fixed broad access gate gate+access
 bash worker.sh "$out" transfer replay fixed mini+access mini+standard+access mini+gliner-base+access mini+gliner-base+entities+access
 bash launch.sh faults.py "$out/ranks.jsonl" > "$out/faults.jsonl"
 bash worker.sh "$out" fresh live fixed mini+access mini+gliner-base+access mini+gliner-base+entities+access
+bash launch.sh mismatch.py > "$out/boundary.jsonl"
+bash launch.sh select_mail.py "$MAIL_MODELS_DIR" boundary > "$out/boundary.rank"
+bash worker.sh "$out" locks replay gate+oracle_only gate+oracle gate+oracle+access
+bash worker.sh "$out" boundary replay fixed mini+access mini+regroup+access mini+gliner-base+access mini+gliner-base+regroup+access
 bash rescore.sh "$out"

@@ -32,3 +32,20 @@ All 300 jobs completed without blocked sources. Each arm includes fixed detector
 A retrospective source-only replay with both neighbours, using its development-derived cutoff of .20, improved Gate from 24 to 26 exact and raised flagged public messages from 9 to 12 before fixed detection. Only 27/31 exact boundaries were candidates. Lowering a threshold cannot supply missing ranges.
 
 **Decision.** Reject all five. The candidate ceiling and legitimate-looking decoys are separate problems. A future mechanism should ground values across clauses and explicitly abstain when a credible access instruction lacks a recoverable value. Validate the abstention cost on benign controls before any deployment decision.
+
+## Oracle diagnostic · supply exact value ranges
+
+Repeat the same jobs at the frozen cutoff. Give the gate either just the authored secret ranges or the original candidates **plus** those ranges. Keep original decoys in the latter comparison. Supply a range at summary time only when the exact literal is present. The oracle never supplies a classification score. This deliberately uses evaluation gold and is ineligible for promotion.
+
+| Source proposals | Exact values accepted / 31 | Never stored / exposed | Summary exposures | Negative emails with never / 30 | Complete public statements / 90 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fixed only | — | 26 / 26 | 25 | 6 | 58 |
+| Ordinary Gate | 24 | 5 / 5 | 5 | 14 | 56 |
+| Gold ranges only | 27 | 3 / 3 | 3 | 6 | 58 |
+| Ordinary + missing gold | 27 | 3 / 3 | 3 | 14 | 56 |
+| Ordinary Gate + access | 25 | 4 / 4 | 4 | 18 | 56 |
+| Ordinary + missing gold + access | 28 | 2 / 2 | 2 | 18 | 56 |
+
+The exact candidate decomposition is 24 proposed and accepted, three proposed and rejected, three missing but accepted when supplied, and one missing and still rejected. The score on each shared range was identical across runs. See [per-value probabilities](SD-12-oracle.csv).
+
+Only two additional stored exposures disappear with exact candidates. On lock-12-0 an over-wide [64,79) proposal already contained [67,79). On lock-10-0 the supplied range still scored .196, but a fixed never rule already covered it. Access rescued lock-24-0. The remaining lock-04-0 and lock-16-0 failures are semantic decisions on correct ranges. Removing decoys by fiat makes the public score look better. The augmented candidate row isolates the real marginal effect.

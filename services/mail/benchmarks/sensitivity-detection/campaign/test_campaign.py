@@ -113,3 +113,30 @@ def test_omission_accounting():
         and stats["body_public"] == stats["body_omitted"] > 0
     )
     assert stats["negative_body_omitted"] == 1 and stats["useful_public_t0"] == 0
+
+
+def test_boundary_views():
+    from collections import Counter
+
+    from fixture import labels
+    from mail.processing.parse import parse
+
+    from boundaries import regroup
+    from corpus import batch
+    from units import units
+
+    counts = Counter()
+    for c in batch("boundary"):
+        src = parse(c["mime"].encode()).sources
+        for fn in (units, regroup):
+            offsets = set()
+            for u in fn(src):
+                i, a, b = (u[k] for k in ("source", "start", "end"))
+                assert src[i].text[a:b] == u["text"]
+                offsets.add((i, a, b))
+            for i, a, b, cat in labels(c, src):
+                counts[fn.__name__, c["id"].split("-")[-1]] += (i, a, b) in offsets
+    assert counts["units", "aligned"] == counts["regroup", "aligned"] == 24
+    assert counts["units", "mixed"] == counts["units", "cross"] == 0
+    assert counts["regroup", "mixed"] == 24
+    assert 0 < counts["regroup", "cross"] < 24

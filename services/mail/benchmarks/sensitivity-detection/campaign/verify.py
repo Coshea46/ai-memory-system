@@ -37,6 +37,7 @@ def verify(folder):
         "fixture": "e2aa654451ae9302800766a66b35648e4af2aaa844cec34e9f55f14b87dce68c",
         "locks": "54117a8715966c20d76863b5e62a092384b35fb493cfd1285d2b0c8f627fc874",
         "transfer": "1a1da4b48a3babd5bf2e29def56128de838df748035c925617bd441f841972d0",
+        "boundary": "ec389435cdaa887d32d682e0b59805e33a471af807cf7f35507bcf620ed5e6f3",
     }.items():
         assert (
             hashlib.sha256((folder / (k + ".jsonl")).read_bytes()).hexdigest() == digest
@@ -58,7 +59,7 @@ def verify(folder):
                 check(raw[row["id"]]["sources"][x["source"]]["text"], x)
                 n["source_predictions"] += 1
         assert len(seen) == len({k for i, k in seen}) * expected
-    for split in ("legacy", "fresh", "locks", "transfer"):
+    for split in ("legacy", "fresh", "locks", "transfer", "boundary"):
         ref = lines(folder / f"fixed.{split}.replay.worker")
         next(ref)
         control = {r["id"]: static(r) for r in ref}
@@ -124,7 +125,7 @@ def verify(folder):
         )
         n["live"] += len(data)
         n["identical"] += identical
-    assert n["replays"] == 96 * 9 + 38 * 3 + 60 * 5 + 72 * 5
+    assert n["replays"] == 96 * 9 + 38 * 3 + 60 * 8 + 72 * 5 + 84 * 5
     assert n["live"] == 32
     write(folder / "live.csv", live)
     (folder / "verified.json").write_text(json.dumps(n, sort_keys=True, indent=2))

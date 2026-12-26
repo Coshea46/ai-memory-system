@@ -26,7 +26,7 @@ def matrix(path, split):
 
 def bootstrap(out):
     table = []
-    for split in ["fresh", "locks", "transfer"]:
+    for split in ["fresh", "locks", "transfer", "boundary"]:
         for control in (
             ["fixed", "mini+access"] if split != "locks" else ["fixed", "access"]
         ):
