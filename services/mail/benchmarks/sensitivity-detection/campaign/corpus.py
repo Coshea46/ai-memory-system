@@ -206,6 +206,10 @@ def make(split, i, rep, entry):
 
 
 def batch(split):
+    if split == "boundary":
+        from mismatch import cases as boundary_cases
+
+        return list(boundary_cases())
     if split == "transfer":
         from transfer import cases as transfer_cases
 

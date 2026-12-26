@@ -90,11 +90,17 @@ class Gate:
                     y.append(label)
         self.m.fit(x, y)
 
-    def score(self, sources, context=False):
+    def score(self, sources, context=False, *, supplied=None, replace=False):
         out = []
         for u in units(sources):
             t = u["text"]
-            for a, b in candidates(t):
+            proposed = set() if replace else set(candidates(t))
+            for value in supplied or ():
+                if value in t:
+                    assert t.count(value) == 1
+                    a = t.index(value)
+                    proposed.add((a, a + len(value)))
+            for a, b in sorted(proposed):
                 masked = t[:a] + "VALUE" + t[b:]
                 if context:
                     masked = (

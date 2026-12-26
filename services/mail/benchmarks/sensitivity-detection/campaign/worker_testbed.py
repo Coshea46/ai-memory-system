@@ -26,6 +26,11 @@ ARMS = [
     "broad",
     "gate",
     "gate+access",
+    "gate+oracle",
+    "gate+oracle+access",
+    "gate+oracle_only",
+    "mini+regroup+access",
+    "mini+gliner-base+regroup+access",
     "mini+gliner-base+entities+access",
     "mini",
     "mini+access",
@@ -93,8 +98,9 @@ class Scan:
 
     def __call__(self, sources):
         import models
+        from boundaries import regroup
 
-        data = units(sources)
+        data = regroup(sources) if "regroup" in self.names else units(sources)
         detail = {"digest": digest(sources), "units": data, "outputs": {}}
         self.trace.append(detail)
         hits = set()
@@ -111,7 +117,12 @@ class Scan:
             else:
                 rows = []
             if "gate" in self.names:
-                values = self.gate.score(sources, self.rule["context"])
+                values = self.gate.score(
+                    sources,
+                    self.rule["context"],
+                    supplied=self.supplied,
+                    replace="oracle_only" in self.names,
+                )
                 spans = [tuple(r[:4]) for r in values if r[4] >= self.rule["cut"]]
                 detail["outputs"]["gate"] = {"scores": values, "hits": spans}
                 hits.update(spans)
@@ -150,7 +161,14 @@ def replay(path):
 
 
 def main(name, split, ranks, *ids):
-    assert name in ARMS and split in ("fresh", "legacy", "locks", "transfer")
+    assert name in ARMS and split in (
+        "fresh",
+        "legacy",
+        "locks",
+        "transfer",
+        "boundary",
+    )
+    assert "oracle" not in name or (split == "locks" and ranks != "live")
     sys.addaudithook(_offline)
     live = ranks == "live"
     if not live:
@@ -183,6 +201,11 @@ def main(name, split, ranks, *ids):
     indices = list(map(int, ids)) if ids else LIVE if live else range(len(cases))
     for i in indices:
         scan.trace = []
+        scan.supplied = (
+            [t for k, cat, t in cases[i]["gold"] if cat == "never"]
+            if "oracle" in name
+            else None
+        )
         with tempfile.TemporaryDirectory() as tmp:
             r = one(cases[i], p, encoder, Path(tmp))
         r["trace"] = scan.trace
