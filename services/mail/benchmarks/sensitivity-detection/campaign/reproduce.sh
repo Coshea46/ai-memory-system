@@ -27,7 +27,7 @@ bash launch.sh select_mail.py "$MAIL_MODELS_DIR" transfer > "$out/transfer.rank"
 bash worker.sh "$out" fresh replay fixed access mini mini+access gliner-base+access mini+gliner-base+access nli-xsmall+access gli-base+access mini+gliner-base+entities+access
 bash worker.sh "$out" legacy replay fixed mini+access mini+gliner-base+access
 bash worker.sh "$out" locks replay fixed broad access gate gate+access
-bash worker.sh "$out" transfer replay fixed mini+access mini+gliner-base+access mini+gliner-base+entities+access
+bash worker.sh "$out" transfer replay fixed mini+access mini+standard+access mini+gliner-base+access mini+gliner-base+entities+access
 bash launch.sh faults.py "$out/ranks.jsonl" > "$out/faults.jsonl"
 bash worker.sh "$out" fresh live mini+access mini+gliner-base+access
 bash rescore.sh "$out"

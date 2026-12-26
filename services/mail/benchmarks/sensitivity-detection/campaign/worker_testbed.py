@@ -29,6 +29,7 @@ ARMS = [
     "mini+gliner-base+entities+access",
     "mini",
     "mini+access",
+    "mini+standard+access",
     "gliner-base+access",
     "gli-base+access",
     "nli-xsmall+access",
@@ -36,11 +37,11 @@ ARMS = [
 ]
 
 
-def choices(model, m, data):
+def choices(model, m, data, standard=False):
     cfg = FROZEN[model]
     v = cfg["winner"]
     y = predict(m, data, v)
-    cut = cfg["cuts"][v]
+    cut = 0.5 if standard else cfg["cuts"][v]
     return [
         (u["source"], u["start"], u["end"], cat)
         for u, line in zip(data, y, strict=True)
@@ -101,7 +102,7 @@ class Scan:
             if not data:
                 raise ValueError("no valid units")
             for key, m in self.models.items():
-                spans, x = choices(key, m, data)
+                spans, x = choices(key, m, data, "standard" in self.names)
                 detail["outputs"][key] = {"scores": x.tolist(), "hits": spans}
                 hits.update(spans)
             if "entities" in self.names:
