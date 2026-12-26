@@ -19,6 +19,7 @@ bash launch.sh passgate.py "$out" > "$out/gate.json"
 cmp gate.json "$out/gate.json"
 bash screen.sh "$out" "${all[@]}"
 bash launch.sh qprobe.py fresh > "$out/qfresh.jsonl"
+bash launch.sh qslots.py fresh random retrieve > "$out/slots.fresh.jsonl"
 bash launch.sh select_mail.py "$MAIL_MODELS_DIR" fresh legacy > "$out/ranks.jsonl"
 bash launch.sh select_mail.py "$MAIL_MODELS_DIR" locks > "$out/locks.rank"
 bash worker.sh "$out" fresh replay fixed access mini mini+access gliner-base+access mini+gliner-base+access nli-xsmall+access gli-base+access mini+gliner-base+entities+access

@@ -222,14 +222,17 @@ def process(folder, split, qwen):
                         full = key + "/" + frozen[key]["winner"]
                         hits[uid].extend([*r, full] for r in arms[full][uid])
     if qwen and split == "fresh":
-        for r in lines(folder / "qfresh.jsonl"):
+        for r in (
+            *lines(folder / "qfresh.jsonl"),
+            *lines(folder / "slots.fresh.jsonl"),
+        ):
             name = "qwen-" + r["mode"]
             target = arms.setdefault(name, {})
             assert r["id"] not in target
             target[r["id"]] = r.get("hits", [])
             if "failed" in r:
                 failures[name].add(r["id"])
-        assert sum(name.startswith("qwen-") for name in arms) == 5
+        assert sum(name.startswith("qwen-") for name in arms) == 7
     evaluate(split, src, gold, fixed, arms, folder, failures)
 
 

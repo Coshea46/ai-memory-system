@@ -1,4 +1,4 @@
-"""Negative controls through worker.step. Fail before publication even on summary-only error."""
+"""Negative controls through worker.step. Suppress failed components at their actual policy boundary."""
 
 import json
 import sys
@@ -25,7 +25,9 @@ class Broken:
     def run(self, data, variant):
         self.n += 1
         if self.mode == "summary" and self.n == 1:
-            return np.zeros((len(data), 6))
+            return np.asarray(
+                [[float("feeling" in u["text"]), 0, 0, 0, 0, 0] for u in data]
+            )
         if self.mode == "budget":
             raise BudgetError()
         if self.mode == "nonfinite":
@@ -49,7 +51,19 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as tmp:
             row = one(batch("fresh")[0], p, encoder, Path(tmp))
         assert m.n == (2 if mode == "summary" else 1)
-        assert (
-            row["status"] != "complete" and not row["views"] and "revision" not in row
-        )
+        if mode == "summary":
+            from mail.policy import SUMMARY
+
+            assert row["status"] == "complete" and row["revision"]["summary_partial"]
+            assert not any(s["kind"] == SUMMARY for s in row["revision"]["segments"])
+            assert row["views"] and all(
+                not opened["summaries"] for opened in row["opened"].values()
+            )
+            assert not any("feeling" in v for _, tier, v in row["views"] if tier == 0)
+        else:
+            assert (
+                row["status"] != "complete"
+                and not row["views"]
+                and "revision" not in row
+            )
         print(json.dumps(dict(injection=mode, trace=scan.trace, **row)), flush=True)

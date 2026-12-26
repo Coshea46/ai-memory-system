@@ -26,9 +26,9 @@ def matrix(path, split):
 
 def bootstrap(out):
     table = []
-    for split in ["fresh", "locks"]:
+    for split in ["fresh", "locks", "transfer"]:
         for control in (
-            ["fixed", "mini+access"] if split == "fresh" else ["fixed", "access"]
+            ["fixed", "mini+access"] if split != "locks" else ["fixed", "access"]
         ):
             base = matrix(out / f"{control}.{split}.replay.bycase.csv", split)
             n = len(base)

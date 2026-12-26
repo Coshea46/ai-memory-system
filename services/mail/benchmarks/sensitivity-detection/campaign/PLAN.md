@@ -15,3 +15,9 @@ Frozen after 32 development emails. Fit a single threshold per variant across th
 Score all 25 frozen variants on fresh sources. Use each family winner on the earlier diagnostic cases. Repeat the three low-cost MiniLM variants on the 300 pool. Screen Qwen ID classification on fresh sources with four prompt conditions plus zero-shot value selection. Drop whole-quote and per-source variants on development failure. Compare broad and access-cued value capture.
 
 Take the best development configuration from each architecture into worker replay with the access gate, plus fixed alone, access alone, MiniLM without access and the union of MiniLM and GLiNER Base with access. If resources are constrained prioritise MiniLM and GLiNER Base. Use at least one live run with fresh indices 0, 11, 24, 39, 52, 67, 78 and 93. No threshold changes on these cases.
+
+## Transfer confirmation
+
+The initial MiniLM and GLiNER Base results suggest complementary context errors, significant loss of routine information in the union and repeated address misses. Check those hypotheses on 36 new pairs of private and related public wording, five per contextual category and six for addresses. Freeze fixed, MiniLM with access, the two-classifier union with access and that union with the Base entity head. Use unchanged thresholds. Exclude these examples from training, retrieval and tuning. No claim that the addresses are representative of real mail. This challenge is motivated by already observed failures.
+
+The ordered single-category Qwen control drops zero-shot (both development negatives flagged) and fixed (one exact claim). Run random and retrieval modes on the same fresh set. This is exploratory because the pair-index failure has already been observed.

@@ -149,7 +149,7 @@ def replay(path):
 
 
 def main(name, split, ranks, *ids):
-    assert name in ARMS and split in ("fresh", "legacy", "locks")
+    assert name in ARMS and split in ("fresh", "legacy", "locks", "transfer")
     sys.addaudithook(_offline)
     live = ranks == "live"
     if not live:

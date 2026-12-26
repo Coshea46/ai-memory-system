@@ -206,6 +206,10 @@ def make(split, i, rep, entry):
 
 
 def batch(split):
+    if split == "transfer":
+        from transfer import cases as transfer_cases
+
+        return list(transfer_cases())
     if split == "locks":
         from locks import cases as locked
 
