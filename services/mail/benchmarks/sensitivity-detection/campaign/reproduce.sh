@@ -6,6 +6,7 @@ out=$(realpath -m "$1")
 mkdir "$out"
 bash launch.sh corpus.py > "$out/fixture.jsonl"
 bash launch.sh locks.py > "$out/locks.jsonl"
+bash launch.sh transfer.py > "$out/transfer.jsonl"
 bash launch.sh qprobe.py dev legacy > "$out/qprobe.jsonl"
 bash launch.sh qslots.py dev zero fixed random retrieve > "$out/slots.dev.jsonl"
 for arm in fixed small base; do
@@ -22,9 +23,11 @@ bash launch.sh qprobe.py fresh > "$out/qfresh.jsonl"
 bash launch.sh qslots.py fresh random retrieve > "$out/slots.fresh.jsonl"
 bash launch.sh select_mail.py "$MAIL_MODELS_DIR" fresh legacy > "$out/ranks.jsonl"
 bash launch.sh select_mail.py "$MAIL_MODELS_DIR" locks > "$out/locks.rank"
+bash launch.sh select_mail.py "$MAIL_MODELS_DIR" transfer > "$out/transfer.rank"
 bash worker.sh "$out" fresh replay fixed access mini mini+access gliner-base+access mini+gliner-base+access nli-xsmall+access gli-base+access mini+gliner-base+entities+access
 bash worker.sh "$out" legacy replay fixed mini+access mini+gliner-base+access
 bash worker.sh "$out" locks replay fixed broad access gate gate+access
+bash worker.sh "$out" transfer replay fixed mini+access mini+gliner-base+access mini+gliner-base+entities+access
 bash launch.sh faults.py "$out/ranks.jsonl" > "$out/faults.jsonl"
 bash worker.sh "$out" fresh live mini+access mini+gliner-base+access
 bash rescore.sh "$out"
