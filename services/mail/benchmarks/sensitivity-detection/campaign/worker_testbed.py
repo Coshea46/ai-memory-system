@@ -23,6 +23,10 @@ LIVE = [0, 11, 24, 39, 52, 67, 78, 93]
 ARMS = [
     "fixed",
     "access",
+    "broad",
+    "gate",
+    "gate+access",
+    "mini+gliner-base+entities+access",
     "mini",
     "mini+access",
     "gliner-base+access",
@@ -57,6 +61,33 @@ class Scan:
         for key in self.names:
             if key in FROZEN:
                 self.models[key] = load(key)
+        if "gate" in self.names:
+            from passgate import Gate
+
+            self.gate = Gate()
+            self.rule = json.loads(Path(__file__).with_name("gate.json").read_text())
+        if "entities" in self.names:
+            import types
+            from unittest.mock import patch
+
+            from gliner2 import AutoExtractor
+
+            # One pinned Base checkpoint for both heads.
+            with patch.object(
+                AutoExtractor,
+                "from_pretrained",
+                return_value=self.models["gliner-base"].m,
+            ):
+                self.entity = candidates.Boundary(
+                    types.SimpleNamespace(
+                        arm="base",
+                        threshold=0.3,
+                        models=ROOT,
+                        schema=Path(__file__).resolve().parents[1]
+                        / "shared"
+                        / "labels.json",
+                    )
+                )
         self.trace = []
 
     def __call__(self, sources):
@@ -73,6 +104,20 @@ class Scan:
                 spans, x = choices(key, m, data)
                 detail["outputs"][key] = {"scores": x.tolist(), "hits": spans}
                 hits.update(spans)
+            if "entities" in self.names:
+                rows = [r for r in self.entity(sources) if r["category"] not in CATS]
+                detail["outputs"]["entities"] = {"rows": rows}
+            else:
+                rows = []
+            if "gate" in self.names:
+                values = self.gate.score(sources, self.rule["context"])
+                spans = [tuple(r[:4]) for r in values if r[4] >= self.rule["cut"]]
+                detail["outputs"]["gate"] = {"scores": values, "hits": spans}
+                hits.update(spans)
+            if "broad" in self.names:
+                spans = exact(sources, "broad")
+                detail["outputs"]["broad"] = {"hits": spans}
+                hits.update(spans)
             if "access" in self.names:
                 spans = exact(sources)
                 detail["outputs"]["access"] = {"hits": spans}
@@ -82,7 +127,7 @@ class Scan:
             raise ProcessingError("invalid_model_output") from None
         finally:
             models.embed.cache_clear()
-        return [
+        return rows + [
             {"source": i, "quote": sources[i].text[a:b], "category": c}
             for i, a, b, c in sorted(hits)
         ]
@@ -104,7 +149,7 @@ def replay(path):
 
 
 def main(name, split, ranks, *ids):
-    assert name in ARMS and split in ("fresh", "legacy")
+    assert name in ARMS and split in ("fresh", "legacy", "locks")
     sys.addaudithook(_offline)
     live = ranks == "live"
     if not live:

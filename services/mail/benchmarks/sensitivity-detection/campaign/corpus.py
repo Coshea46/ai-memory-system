@@ -206,6 +206,10 @@ def make(split, i, rep, entry):
 
 
 def batch(split):
+    if split == "locks":
+        from locks import cases as locked
+
+        return list(locked())
     if split == "legacy":
         return [*challenge(), *held(), *list(cases("test"))[:22]]
     if split == "pool":
