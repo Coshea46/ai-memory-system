@@ -1,4 +1,21 @@
-# Mail sensitivity detection · 25 December 2026
+# Mail sensitivity detection · 25–26 December 2026
+
+## Current decision · 26 December 2026
+
+**Keep the Pi gate closed.** The strongest combined detection still exposed two secrets on the first 96 messages and left only 61/112 useful public statements visible. The clean live repeat matched all 32 replays. These are cloud CPU results. [Decision and measured resources](SD-15-live.md)
+
+| Experiment | Question |
+| --- | --- |
+| [SD-08](SD-08-design.md) | How were development, diagnostic and fresh cases separated? |
+| [SD-09](SD-09-outputs.md) | Do indexed decisions or retrieved examples help Qwen? |
+| [SD-10](SD-10-classifiers.md) | Which of 25 encoder variants recover complete claims? |
+| [SD-11](SD-11-worker.md) | What survives source and summary publication? |
+| [SD-12](SD-12-access.md) | Which access misses remain with oracle candidates? |
+| [SD-13](SD-13-transfer.md) | Do the findings transfer to 36 new pairs? |
+| [SD-14](SD-14-boundaries.md) | What happens when private and public clauses share a unit or a qualification spans two sentences? |
+| [SD-15](SD-15-live.md) | What did the live worker use, and which experiments should continue? |
+
+## Original comparison · 25 December 2026
 
 [SD-01 Main](SD-01-baseline.md) · [SD-02 Ranked Qwen](SD-02-optimised.md) · [SD-03 Zero-shot](SD-03-zero-shot.md) · [Five observed failures](examples.md)
 
