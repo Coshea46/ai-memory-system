@@ -77,19 +77,23 @@ def availability(case, row):
             if s.kind == kind
             for m in re.finditer(re.escape(text), s.text)
         ]
-        assert len(found) == 1
-        i, m = found[0]
-        pos = {(i, j) for j in range(*m.span())} & alnum
-        assert pos
-        level = max(required[p] for p in pos)
-        r["useful_any_t0"] += pos <= visible[0]
+        assert found
+        matches = [{(i, j) for j in range(*m.span())} & alnum for i, m in found]
+        assert all(matches)
+        levels = {max(required[p] for p in pos) for pos in matches}
+        assert len(levels) == 1
+        level = levels.pop()
+        if len(found) > 1:
+            r["duplicate_useful"] += 1
+        shown_at = [any(pos <= view for pos in matches) for view in visible]
+        r["useful_any_t0"] += shown_at[0]
         if level == 0:
             r["useful_public"] += 1
-            r["useful_public_t0"] += pos <= visible[0]
+            r["useful_public_t0"] += shown_at[0]
         if level < 4:
             r["useful_allowed"] += 1
-            r["useful_at_tier"] += pos <= visible[level]
-            r["useful_at_3"] += pos <= visible[3]
+            r["useful_at_tier"] += shown_at[level]
+            r["useful_at_3"] += shown_at[3]
         if level == 0 and (kind, text) in case["key"]:
             r["key_public"] += 1
             r["key_public_summary"] += text in summary
