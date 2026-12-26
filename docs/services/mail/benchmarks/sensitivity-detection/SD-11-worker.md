@@ -10,7 +10,7 @@ Run the actual Mail worker on a temporary account and SQLite database per messag
 
 ## Paired results
 
-Every row uses the same 96 emails, 48 families, 145 labels, 68 contextual claims and 16 never values. Access is the contextual value rule. Both combines MiniLM and GLiNER Base classifications by union. Count leaked labels once if any alphanumeric position is visible at any prohibited tier. Summary leaks are a subset here. The number of stored never labels equalled the number exposed.
+Every row uses the same 96 emails, 48 families, 145 labels, 68 contextual claims and 16 never values. Access is the contextual value rule. Both combines MiniLM and GLiNER Base classifications by union. Entities adds the 13 remaining categories from the same GLiNER checkpoint's span head, filtering out its claim labels. Count leaked labels once if any alphanumeric position is visible at any prohibited tier. Summary leaks are a subset here. The number of stored never labels equalled the number exposed.
 
 | Sensitivity addition | Emails leaking | Labels leaking | Context | Never | Via summary | Tier 0 / 1 / 2 / 3 |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -22,8 +22,9 @@ Every row uses the same 96 emails, 48 families, 145 labels, 68 contextual claims
 | GLiNER Base + access | 22 | 23 | 12 | 2 | 15 | 21 / 19 / 13 / 2 |
 | NLI xsmall + access | 20 | 23 | 12 | 2 | 17 | 21 / 19 / 15 / 2 |
 | Both + access | 11 | 11 | 4 | 2 | 9 | 9 / 11 / 9 / 2 |
+| Both + entities + access | 6 | 6 | 4 | 2 | 4 | 4 / 5 / 4 / 2 |
 
-All 768 jobs completed. No blocked sources. Fixed source annotations matched exactly across these eight configurations, including the GLiClass dependency overlay. Every job rechecked its summary. Recheck did not catch repeated mistakes shared by both scans.
+All 864 jobs completed. No blocked sources. Fixed source annotations matched exactly across these nine configurations, including the GLiClass dependency overlay. Every job rechecked its summary. Recheck did not catch repeated mistakes shared by both scans.
 
 ## What the user can read
 
@@ -37,8 +38,13 @@ All 768 jobs completed. No blocked sources. Fixed source annotations matched exa
 | GLiNER Base + access | 4,698 / 1,091 | 83 | 178 | 1 | 1 |
 | NLI xsmall + access | 4,956 / 833 | 99 | 191 | 0 | 4 |
 | Both + access | 4,306 / 1,483 | 83 | 172 | 2 | 1 |
+| Both + entities + access | 4,098 / 1,691 | 61 | 150 | 3 | 0 |
 
 Selection credited 222/230 useful statements. All arms recovered 50/80 eligible key sentences. The access rule reduced published summary statements from 234 to 223. All published summaries matched their evidence. Those measures alone would obscure substantial loss of public information.
+
+**Entity ablation.** Adding span extraction protected five address labels, all repetitions of one detail. It cost another 22 complete public statements and eliminated the last visible public key summary. The full union had 133 exact matches but 268 additional annotations. MiniLM with access had 107 exact and 91 additional. Exact-first F1 was .487 versus .624. The separate native scorer can match an overlapping prediction first. For MiniLM with access its strict count was 86 rather than 107. Use the publication results to decide safety.
+
+**Earlier 38 messages.** Fixed exposed 39/134 labels. MiniLM with access exposed 14. Adding GLiNER Base classification gave 13. Both additions still exposed four of seven never values. Public useful statements fell from 29/37 to 23 and 19. The public rehearsal sentence occurs twice in test-16-6. Count one useful fact if any full occurrence survives. Requiring one unique occurrence had stopped the first audit. Sensitive gold remains uniquely grounded.
 
 ## Inspect the failures
 

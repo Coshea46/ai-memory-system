@@ -7,3 +7,4 @@ bash launch.sh assess.py "$out" dev pool legacy fresh
 bash launch.sh audit.py "$out"/*.worker
 bash launch.sh paired.py "$out"
 bash launch.sh common.py "$out"
+bash launch.sh verify.py "$out"
