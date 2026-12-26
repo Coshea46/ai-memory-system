@@ -1,0 +1,62 @@
+{
+  "mini": {
+    "winner": "linear",
+    "cuts": {
+      "linear": 0.35,
+      "linear-context": 0.2,
+      "knn": 0.7
+    }
+  },
+  "gli-edge": {
+    "winner": "long-context-zero",
+    "cuts": {
+      "short-zero": 0.995,
+      "long-zero": 0.995,
+      "long-context-zero": 0.9,
+      "long-fixed": 0.1,
+      "long-random": 0.05,
+      "long-retrieve": 0.1
+    }
+  },
+  "gli-base": {
+    "winner": "short-zero",
+    "cuts": {
+      "short-zero": 0.7,
+      "long-zero": 0.1,
+      "long-context-zero": 0.2,
+      "long-fixed": 0.005,
+      "long-random": 0.975,
+      "long-retrieve": 0.99
+    }
+  },
+  "gliner-small": {
+    "winner": "long-zero",
+    "cuts": {
+      "short-zero": 0.75,
+      "long-zero": 0.6,
+      "long-context-zero": 0.3
+    }
+  },
+  "gliner-base": {
+    "winner": "long-zero",
+    "cuts": {
+      "short-zero": 0.975,
+      "long-zero": 0.2,
+      "long-context-zero": 0.15
+    }
+  },
+  "nli-xsmall": {
+    "winner": "local",
+    "cuts": {
+      "local": 0.35,
+      "context": 0.55
+    }
+  },
+  "nli-small": {
+    "winner": "local",
+    "cuts": {
+      "local": 0.95,
+      "context": 0.95
+    }
+  }
+}

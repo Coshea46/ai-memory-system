@@ -43,7 +43,6 @@ def units(sources):
     for i, s in enumerate(sources):
         rows = list(split_text(s.text))
         for j, (a, b, t) in enumerate(rows):
-            [x[2] for x in rows[max(j - 1, 0) : j] + rows[j + 1 : j + 2]]
             res.append(
                 {
                     "source": i,

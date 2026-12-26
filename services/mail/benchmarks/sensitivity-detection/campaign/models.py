@@ -11,8 +11,9 @@ from time import monotonic
 import numpy as np
 from mail.embedding import MiniLM
 
+from corpus import CATS
 from training import bank
-from units import CATS, HYP, LABELS, ROOT, render, rows
+from units import HYP, LABELS, ROOT, render, rows
 
 
 class BudgetError(ValueError):
