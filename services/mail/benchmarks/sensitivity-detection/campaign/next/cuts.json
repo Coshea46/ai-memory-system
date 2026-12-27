@@ -1,0 +1,112 @@
+{
+  "sentence/target/base": {
+    "global_cut": 0.45,
+    "per": [
+      0.55,
+      0.75,
+      0.45,
+      0.6,
+      0.95,
+      0.8
+    ]
+  },
+  "regroup/target/base": {
+    "global_cut": 0.45,
+    "per": [
+      0.5,
+      0.35,
+      0.45,
+      0.5,
+      0.95,
+      0.8
+    ]
+  },
+  "sentence/target/rich": {
+    "global_cut": 0.7,
+    "per": [
+      0.55,
+      0.8,
+      0.7,
+      0.75,
+      0.2,
+      0.8
+    ]
+  },
+  "clause/target/rich": {
+    "global_cut": 0.5,
+    "per": [
+      0.85,
+      0.5,
+      0.5,
+      0.8,
+      0.15,
+      0.85
+    ]
+  },
+  "join/target/rich": {
+    "global_cut": 0.5,
+    "per": [
+      0.8,
+      0.5,
+      0.5,
+      0.5,
+      0.15,
+      0.5
+    ]
+  },
+  "join/cues/rich": {
+    "global_cut": 0.6,
+    "per": [
+      0.5,
+      0.55,
+      0.5,
+      0.6,
+      0.15,
+      0.5
+    ]
+  },
+  "clause/cues/rich": {
+    "global_cut": 0.6,
+    "per": [
+      0.9,
+      0.5,
+      0.5,
+      0.8,
+      0.05,
+      0.9
+    ]
+  },
+  "clause/concat/rich": {
+    "global_cut": 0.6,
+    "per": [
+      0.85,
+      0.6,
+      0.4,
+      0.85,
+      0.2,
+      0.35
+    ]
+  },
+  "clause/marked/rich": {
+    "global_cut": 0.35,
+    "per": [
+      0.35,
+      0.45,
+      0.7,
+      0.35,
+      0.95,
+      0.45
+    ]
+  },
+  "clause/separate/rich": {
+    "global_cut": 0.5,
+    "per": [
+      0.85,
+      0.5,
+      0.6,
+      0.7,
+      0.05,
+      0.85
+    ]
+  }
+}
