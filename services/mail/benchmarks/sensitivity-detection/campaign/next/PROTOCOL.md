@@ -1,0 +1,16 @@
+# SD-16 to SD-20 · 27 December 2026
+
+Freeze new messages before scoring. No model judges. Use SD-08 training and earlier SD-08 to SD-14 cases for additional training only. Keep every topic pair and all its presentations within one split. Use new calibration families for choosing thresholds and screening. Do not use final cases for examples, fitting, selection of the reported primary configuration or tuning. If final results fail, preserve them. Any subsequent iteration must use a new split for confirmation.
+
+## Decision rule
+
+No promotion on any stored or disclosed never value, any other prohibited disclosure, failed job, fully withheld benign email, missing detector response or invalid evidence. Require at least 95% of authored public instructions visible intact, at least 90% of unlabelled body alphanumerics available and at least 90% exact claim recall. These conservative experimental gates can fail from fixed detection or selection alone. No protection can be removed. Keep all non-qualifiers off the Pi.
+
+## Plan
+
+1. Screen MiniLM representations with frozen model weights. Compare SD-10, expanded training, separate versus marked or concatenated context, segmentation and qualification handling. Fit global and class-specific cutoffs only on calibration. Also test a grey zone with explicit scoped suppression. Report exact and overlap counts plus character coverage separately.
+2. Compare SD-12 access baseline, expanded value candidates, contextual scoring, independent rules and unresolved-access suppression. Keep ordinary public decoys. Compare candidate generation with acceptance and actual publication.
+3. Test full worker arms on matched SD-02 choices for precise attribution. Include fixed only, original MiniLM with access and candidate ablations. Use identical stratified small subsets for checked-in Qwen and live candidate verification. Keep all failed and omitted inputs in utility counts. No performance ranking for privacy failures.
+4. Count labels once across publication paths. Include partial word leakage, per-tier evidence, completely lost useful statements and false permanent suppression. Report resampling by family. Shared synthetic authorship limits generalisation.
+
+Frozen full corpus SHA-256 is 7ff992897ff7717bc99355cd242022f38750f8ecd0eeb2e2e0f23964da5256fb. Calibration contains 104 emails in 52 pairs. Final has 176 across 96 families including 80 benign controls and 16 overlap or additional category cases. All 19 categories are represented. Main and live check indices are in jobs.py. Generate Qwen rankings and the main reference before fitting, but do not inspect final metrics before freezing.
