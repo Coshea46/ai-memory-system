@@ -34,6 +34,8 @@ def measure(out):
     seen = {}
     flows = []
     for p in sorted(out.glob("*.worker")):
+        if len(sys.argv) > 2 and p.name.split(".")[1] not in sys.argv[2:]:
+            continue
         res, by = report.evaluate(p, out)
         data[p.stem] = by
         cfg, *rows = lines(p)
