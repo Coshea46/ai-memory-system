@@ -2,6 +2,14 @@
 
 ## Current decision · 27 December 2026
 
+**Do not promote a detector.** The new joint detector missed four of 17 secrets before selection. Three were stored and disclosed. On short and medium synthetic messages bounded extraction preserved as many intact public statements as the whole-body control. The longest messages lost useful late details.
+
+[SD-23 · Selector omissions](SD-23-selection.md) · [SD-24 · Secret roles](SD-24-roles.md) · [SD-25 · Continuations](SD-25-continuity.md) · [SD-26 · Confirmation and decision](SD-26-confirmation.md)
+
+[Run table](SD-26-summary.csv) · [Native counts](SD-26-native.csv) · [Retrieval](SD-26-panel.csv) · [Cloud timing](SD-26-timing.csv) · [Rerun](../../../../../services/mail/benchmarks/sensitivity-detection/campaign/next/focus/README.md)
+
+## Earlier SD-16–22 decision · 27 December 2026
+
 **Keep the Pi gate closed.** On 176 synthetic emails the new classifier reduced exposed labels from 39 to 6 versus earlier MiniLM and kept 17 more public statements intact. The same configuration exposed four secrets on the next 120 and ten on a further 108. The final targeted change left two partial claims visible on 64 new messages. No candidate passed.
 
 [Decision](SD-22-transfer.md) · [All worker runs](SD-22-results.csv) · [Native span scores](SD-22-native.csv) · [Value proposals](SD-22-flow.csv) · [Reproduce](../../../../../services/mail/benchmarks/sensitivity-detection/campaign/next/README.md)

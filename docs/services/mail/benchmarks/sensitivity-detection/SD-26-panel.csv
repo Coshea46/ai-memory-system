@@ -1,0 +1,9 @@
+selector,style,n,first,top3,usable3
+joint-all,literal,32,30,30,27
+joint-all,paraphrase,32,20,24,23
+joint-bounded,literal,32,30,30,27
+joint-bounded,paraphrase,32,24,26,26
+joint-eligible,literal,32,30,30,27
+joint-eligible,paraphrase,32,24,27,26
+joint-rank,literal,32,28,28,25
+joint-rank,paraphrase,32,22,24,24
