@@ -1,0 +1,24 @@
+health|Morning rota|The room has a new projector.|{health:My asthma has flared up and I can barely breathe.}|My asthma poster is finished and I can bring it along.
+health|Travel|I've kept the ticket stubs.|{health:I fractured my ankle. It still hurts to stand.}|{health:I fractured my ankle.} It still takes an hour to get home.
+disciplinary|Last night|The timetable is in the office.|{disciplinary:They accused me of fixing the match. The league is investigating it.}|{disciplinary:They accused me of fixing the match.} The league is publishing the fixtures.
+disciplinary|Permission|Please return the marker.|{disciplinary:I was suspended for taking a bribe. They've cleared me now.}|{disciplinary:I was suspended for taking a bribe.} They've cleared the public footpath.
+finance|Commission|Please hang the sketches in order.|{finance:My contract ended and I can't pay for food.}|My contract template is ready and I can send it out.
+legal|Election|The hall is free to use.|{legal:I'm facing a libel suit. The hearing is next month.}|{legal:I'm facing a libel suit.} The hearing aid exhibition is next month.
+health|Donation|The collection point is by the bridge.|{health:I had a biopsy. It came back negative.}|{health:I had a biopsy.} It came back in the post yesterday with the leaflet.
+application_status|Autumn term|Check the reading list.|{application_status:My exchange was turned down. They're reviewing the decision.}|{application_status:My exchange was turned down.} They're reviewing the course website.
+disciplinary|Note from the club|The boat needs a new rope.|{disciplinary:They reported me for intimidation. I deny it.}|{disciplinary:They reported me for intimidation.}~Coach: I deny the rumour about the boat.
+private_meeting|Budget review|Keep the copies on the trolley.|{private_meeting:Can we have a quiet word? Nobody else should hear this.}|Can we test the microphone? Nobody can hear the announcement.
+health|Next steps|Bring some water.|{health:I've developed a rash. It's getting worse.}|{health:I've developed a rash.}~Sam: It's getting worse on the roads.
+legal|Feedback|The form is on the wall.|{legal:The police detained me. They dropped the charges.}|{legal:The police detained me.}~> They dropped the delivery charges.
+finance|Delayed order|The workshop remains open.|{finance:My benefits were stopped. I have no money for rent.}|{finance:My benefits were stopped.} I have a poster for the rent workshop.
+health|Training|Warm up outside.|{health:I was admitted for dehydration but I don't need medication now.}|The first aid exercise covers dehydration but nobody needs medication.
+mixed|Board update|The minutes will circulate shortly.|{legal:I am on bail.} {finance:I owe the bank a fortune.}|{legal:I am on bail.} The bank holiday dates have changed.
+mixed|Rehearsal|Use the larger room.|{disciplinary:I've been expelled for cheating.} {application_status:I was accepted by a different college.}|{disciplinary:I've been expelled for cheating.} We were given a different rehearsal space.
+finance|Agreement|Leave the folders open.|{finance:I'm behind on the repayments. They added more interest.}|{finance:I'm behind on the repayments.}~Separately, they added more interest to the story.
+private_meeting|Three questions|Read the questions in advance.|{private_meeting:I'd like to see you in confidence. Just between us please.}|I'd like to see the photographs. Just use the public album please.
+disciplinary|Progress|The office now opens earlier.|{disciplinary:I'm being investigated for theft.~The panel hasn't reached a finding.}|{disciplinary:I'm being investigated for theft.}~The panel at the public lecture starts soon.
+application_status|Arts programme|There are extra catalogues downstairs.|{application_status:I was shortlisted for a grant. They withdrew the offer.}|{application_status:I was shortlisted for a grant.} They withdrew the old brochures.
+health|Overtime|Set the alarm on the clock.|{health:My vision is blurry and I can't read the screen.}|My glasses are in the bag and I can bring a spare.
+legal|Follow-up|Please update the list.|{legal:My appeal was dismissed. That verdict has been reversed.}|{legal:My appeal was dismissed.} That poster has been reversed.
+finance|Estimate|Please recycle the packaging.|{finance:I borrowed money for the repairs. I still owe half.}|{finance:I borrowed money for the repairs.}~> I still owe you a photo of the parts.
+application_status|Notice|Put the signs by the lift.|{application_status:My request for supported housing was refused but I'm on a waiting list.}|The policy on supported housing is public and the waiting list figures are online.
