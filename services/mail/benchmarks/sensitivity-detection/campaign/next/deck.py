@@ -137,6 +137,17 @@ def make(split, idx, j, raw, cat, pairs=None):
 
 
 def cases(split):
+    if split == "repeat":
+        PUBLIC["repeat"] = [
+            "Send the new drawings.",
+            "Enter your team name.",
+            "Read out the next line.",
+            "Use the yellow marker.",
+            "Tell the group tomorrow.",
+            "Give them the spare forms.",
+            "Please pack the cables.",
+            "Bring a clean towel.",
+        ]
     assert split in PUBLIC
     rows = []
     cat = None

@@ -24,7 +24,12 @@ def main(out, arm, split, mode):
     p = Probe.load(ROOT)
     data = cases(split)
     if mode == "rank":
-        replay(out / ("cal.rank" if split == "calibrate" else "ranks.jsonl"))
+        replay(
+            out
+            / {"calibrate": "cal.rank", "repeat": "repeat.rank"}.get(
+                split, "ranks.jsonl"
+            )
+        )
     if arm == "qwen":
         assert mode == "live"
         scan = None

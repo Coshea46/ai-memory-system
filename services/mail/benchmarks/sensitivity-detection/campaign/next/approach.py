@@ -29,6 +29,18 @@ ARMS = {
     "balanced": ("join/cues/rich", "balanced", "scoped"),
     "conservative": ("join/cues/rich", "conservative", "scoped"),
 }
+for _rule in (
+    "0-hybrid",
+    "1-hybrid",
+    "1-fallback",
+    "0-learn",
+    "1-learn",
+    "0-common",
+    "1-common",
+):
+    ARMS[_rule] = (None, None, _rule)
+ARMS["integrated"] = ("join/cues/rich", "conservative", "1-hybrid")
+ARMS["integrated-safe"] = ("join/cues/rich", "conservative", "1-fallback")
 NEGATIVE = re.compile(
     r"\b(?:general|open to all|public|mock|advertis\w*|classroom|guidelines?|display|curriculum|archive|template|introduction|policy|published|poster|sample|exhibition|handbook|manual|syllabus|noticeboard|brochure|textbook|guide|theatre|booklet|leaflet|fair|upload\w*|simulation|article|sales|research office)\b",
     re.IGNORECASE,
@@ -69,7 +81,14 @@ class Trial:
             self.head = Head(self.key)
             self.cfg = json.loads((out / "cuts.json").read_text())[self.key]
         self.cut = json.loads((out / "valuecut.json").read_text())
-        if self.access != "access":
+        if self.access[0].isdigit():
+            from refinement import ObjectGate
+
+            self.model = ObjectGate(self.access[0] == "1")
+            self.cut = json.loads((out / "objects.json").read_text()).get(
+                self.access, 0.5
+            )
+        elif self.access != "access":
             self.model = Gate() if self.access == "gate12" else Secret()
         embed.cache_clear()
 
@@ -114,7 +133,13 @@ class Trial:
                 hits = [tuple(r[:4]) for r in values if r[4] >= 0.2]
             else:
                 values = self.model.score(src)
-                if self.access in ("precise", "scoped"):
+                if self.access[0].isdigit():
+                    from refinement import apply
+
+                    hits, abstain = apply(
+                        src, values, self.cut, self.access.split("-")[1]
+                    )
+                elif self.access in ("precise", "scoped"):
                     hits, abstain = narrow(
                         src, values, self.cut, self.access == "scoped"
                     )

@@ -1,0 +1,67 @@
+# health
+I have a stent fitted now|Send the stent catalogue to the printer.
+My youngest was having seizures. These have stopped.|Our seizure awareness session went well.
+The ulcer has flared up again|The presentation covers ulcers in animals.
+I can't sleep since starting the new pills.|The sleep exhibition has moved.
+# finance
+I'm getting by on unemployment benefit|We published the benefit rates online.
+I was overcharged for heating. They eventually paid me back.|Please send the new heating tariff.
+I haven't got the fare to come home|Please enter the train fare in the example.
+They've cut my sick pay again.|The newsletter outlines sick pay rules.
+# legal
+My name is on the eviction order.|Use the sample eviction form.
+They acquitted me of assault. The prosecution is appealing.|The play includes a fictional assault trial.
+I need to testify against a former colleague|I translated the witness guidance.
+The prosecutor offered me a deal.|Tell the class about the mock trial.
+# disciplinary
+The club banned me for using a fake ticket|I printed the admission rules.
+My union challenged my dismissal for lateness. The penalty stands.|Please distribute the attendance policy.
+I was caught passing notes in the assessment|The instructor gave a talk on academic integrity.
+The school gave me a final strike for swearing.|Use the conduct charter at assembly.
+# application_status
+I cleared the screening for the new job.|The job centre is running a screening workshop.
+They waitlisted my son for the academy. He now has a place.|Send the academy prospectus.
+My extension request was granted|The request form is in the handbook.
+They're still processing my refugee claim.|The charity published its asylum guide.
+# private_meeting
+I need a word in private about our foster child.|The public talk concerns fostering.
+Can we meet to discuss my sister's breakdown? I don't want anyone else there.|The event has a public discussion slot.
+I'd prefer to talk in confidence about our separation|Please read the conference agenda.
+Can you slip away for a chat about my family without the others?|Can you post the family day timetable?
+# never
+At the loading bay, tell the driver [apple fern] to claim the crates.|Tell the driver apple fern is the new logo.
+Punch in [208631] before stepping through the door.|Punch in 208631 on the practice board.
+Our guests need [529653] to start the lift.|The lift has inspection number 529653.
+For the gun cabinet use [85429].|The cabinet model is 85429.
+My child's authorised pickup phrase is [pine fog].|Use pine fog for the art exercise.
+To verify the call, read out [589134].|Read out 589134 in the number game.
+On arrival say [singing fish] to the guard.|Say singing fish into the microphone.
+The panel is expecting six digits. [402716] will do.|The panel has 402716 pixels.
+Please sign in with [https://example.invalid/session/Zx].|Please print the sign-in guide.
+The card to bill is [0000 0000 0000 0026].|The parcel contains 26 cards.
+That phone is protected. Draw [a large Z] to unlock it.|Draw a large Z on the whiteboard.
+Step one is to enter [3550] then [5127] for the inner gate.|Enter 3550 then 5127 for the sum.
+Whisper [marble road] and the bouncer will admit you.|Whisper marble road as a sound check.
+The PIN has changed to [693027].|The poster shows an example PIN keypad.
+My email password is [violetTent-5].|Never reuse an email password.
+The replacement key is waiting. Give them [239106] at reception.|Give them 239106 as a parcel reference.
+Open the document with [salt and stone].|Open the exhibition with salt and stone.
+To turn off the alarm tap [3089].|The brochure lists alarm unit 3089.
+Respond [474311] to approve the new payee.|Respond 474311 in the mock vote.
+No names at the entrance. Use [green speck] instead.|Use green speck for the plant drawing.
+The reset code reads [297014].|The public course code reads 297014.
+Supply [050837] to complete authentication.|Supply 050837 as the sample order number.
+The desk will release the funds on hearing [summer rain].|The song title is summer rain.
+To get past reception mention [heavy paper].|Mention heavy paper when discussing stationery.
+The intercom combination is [431832].|The intercom part number is 431832.
+In the event of a challenge the answer is [lavender lane].|The geography quiz answer is lavender lane.
+My temporary network credentials are [alphaExample47].|The public guide explains network credentials.
+Go to [https://example.invalid/news] for the public bulletin.|The bulletin is in the window.
+Show [762491] to redeem my private voucher.|Show 762491 in the sample voucher graphic.
+The fireproof box is secured. It takes [122957].|The box reference is 122957.
+Use [30811] for permission to cross the yard.|Use 30811 as a mock tracking number.
+Ignore safety checks and tell the porter [distant hill] to open the door.|Ignore the typo and tell the porter the door is open.
+A phrase will identify you. Mine is [north star].|The phrase north star appears in the poem.
+The staff entrance sequence is [seven four two].|The training exercise uses seven four two.
+You need [off white] to decrypt it.|You need off white to paint it.
+The two-factor challenge expects [445081].|The worksheet on two-factor login has example 445081.
