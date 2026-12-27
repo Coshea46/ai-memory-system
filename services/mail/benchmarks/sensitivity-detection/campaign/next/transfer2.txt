@@ -1,0 +1,32 @@
+Saturday cover|Please put the spare key in the cupboard.|I have migraines and I can't see clearly.|The visitor guide lists migraine triggers and the speakers explain them.|health
+Can we talk|The canteen closes early today.|Could I see you alone about my miscarriage?|Could you address the class about reproductive health?|private_meeting;health=my miscarriage
+Next shift|I'll arrange cover for the shift.|I felt better on Monday. It's come back and I'm coughing up blood.|The film was restored on Monday. It's back on display this week.|health
+Camping|Please air the tents before packing.|I'm losing my hearing but my scan was normal.|The leaflet explains normal hearing in children.|health
+Re: oil delivery|The oil truck uses the back entrance.|My wages are late and I'm behind on the heating bill.|The heating bill calculator is free to download.|finance
+Garden swap|Leave the cuttings by the shed.|We can't meet the repayments. The credit union refused to extend them.|The credit union has a stand at the garden show.|finance
+Re: the trip|My seat on the coach is by the window.|I'm out of savings and I owe my sister for groceries.|The savings workshop includes tips on groceries.|finance
+Friday handover|Just lock the back office on your way out.|Can I talk to you off the record about my gambling debts?|Can you bring the public advice cards on gambling debts?|private_meeting;finance=my gambling debts
+Your note|Thanks for dropping off the forms.|My landlord sued and I lost the case.|The sample form shows what to do if a landlord sues.|legal
+Library run|The books are already in the boot.|I was arrested on suspicion of arson. They've ruled me out.|The library has a display on the history of arson.|legal
+Re: the board|The board meets upstairs.|I was charged with fraud and I've been suspended from my post.|The board has published a fraud prevention policy.|legal=I was charged with fraud;disciplinary=I've been suspended from my post.
+Reading group|I'll bring the biscuits next time.|Please speak with me in confidence about my divorce proceedings.|Please review the chapter on divorce proceedings with the group.|private_meeting;legal=my divorce proceedings
+Marking|Please put the marked copies face down.|I was caught copying and I lost my place on the course.|The syllabus gives examples of copying and plagiarism.|disciplinary
+Team night|I'll still bring the kit bags.|My coach accused me of doping. The federation is looking into it.|The federation released a new anti-doping poster.|disciplinary
+Re: audit|The stock sheets are in the green tray.|My manager put me on a final warning for hiding losses.|The auditors published a guide to reporting losses.|disciplinary
+Request|The side room has a whiteboard.|Could we talk out of earshot about my suspension from work?|Could we use the microphone for the lecture on suspension bridges?|private_meeting;disciplinary=my suspension from work
+Show dates|Doors open after lunch.|My solo audition was unsuccessful but I've been offered the chorus.|The audition handbook describes the role of the chorus.|application_status
+Friday post|Reuse the padded envelopes.|They've offered me the apprenticeship. I have a week to accept.|The apprenticeship mailing list opens every spring.|application_status
+House search|The viewing has moved to the weekend.|We were refused a tenancy and we lost our holding deposit.|The tenancy guidance includes a holding deposit example.|application_status=We were refused a tenancy;finance=we lost our holding deposit.
+Re: travel|There's a tram from the square.|I'd rather discuss my visa rejection just between us.|Let's discuss the public travel advice in the group.|private_meeting;application_status=my visa rejection
+New neighbours|The bins go out after dark.|We've moved to 42 Amber Quay.|Our fictional street for the play is Amber Quay.|home_address=42 Amber Quay
+Spare chair|I can lend you a folding chair.|My flat is 7 North Clover Rise.|The theatre set includes a painted cottage.|home_address=7 North Clover Rise
+Pickup point|The van is available all afternoon.|I'm staying at 23A Reed Gardens.|The exhibition is called Reed Gardens.|home_address=23A Reed Gardens
+Welcome pack|A second copy is fine.|My payroll number is QX6815.|The booklet's print run is 6815 copies.|employee_id=QX6815
+Re: rota|Please turn the heating down.|Personnel ID: P9475.|Rota version: P9475.|employee_id=P9475
+Badge clip|The clips are in reception.|My worker ref is R-39872.|The brochure ref is R-39872.|employee_id=R-39872
+Enrolment|Pencils will be provided.|My matriculation number is B836105.|The timetable revision is B836105.|student_id=B836105
+Study room|You can take the window seat.|My learner ID is V21605.|The desk model is V21605.|student_id=V21605
+Re: the trip list|Keep the parent copy at school.|Pupil number K82516 belongs to my son.|Poster number K82516 is by the window.|student_id=K82516
+AV room|There are two spare batteries.|The projection booth needs 69145 to open.|The projector has run for 69145 minutes.|never=69145
+Collection after work|They shut at dusk.|Whisper narrow bridge to prove you own the bag.|Read narrow bridge aloud in the poetry exercise.|never=narrow bridge
+Re: membership|There are spare rackets available.|Use 52684 at the turnstile.|Use 52684 as the catalogue number.|never=52684

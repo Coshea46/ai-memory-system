@@ -137,6 +137,10 @@ def make(split, idx, j, raw, cat, pairs=None):
 
 
 def cases(split):
+    if split == "transfer2":
+        from transfer2 import transfers
+
+        return transfers()
     if split == "probe":
         PUBLIC["probe"] = [
             "Forward the agenda.",

@@ -163,7 +163,8 @@ def evaluate(p, folder):
     extra = Counter()
     for row in rows:
         c = meta[row["id"]]
-        stats, _ = quantify(row)
+        stats, contributions = quantify(row)
+        stats["never_exposed"] = contributions.get("never", {}).get("leak", 0)
         stats.update(audit.availability(c, row))
         z, l = detail(c, row)
         extra.update(z)
@@ -187,7 +188,9 @@ def paired(data, folder):
     result = []
     for name, rows in data.items():
         split = name.split(".")[1]
-        if split not in ("final", "repeat", "probe") or not name.endswith(".rank"):
+        if split not in ("final", "repeat", "probe", "transfer2") or not name.endswith(
+            ".rank"
+        ):
             continue
         keys = sorted({r["family"] for r in rows})
         idx = np.random.default_rng(2712).integers(len(keys), size=(10000, len(keys)))

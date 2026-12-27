@@ -19,6 +19,8 @@ SAMPLE = [0, 18, 36, 54, 72, 90, 96, 108, 126, 162, 5, 51, 101, 143]
 
 
 def sample(split):
+    if split == "transfer2":
+        return [0, 2, 8, 14, 20, 24, 32, 38, 40, 46, 52, 58, 60, 62, 3, 13, 41, 59]
     if split == "probe":
         return [0, 6, 12, 18, 24, 30, 36, 48, 60, 72, 84, 96, 5, 25, 39, 55, 79, 105]
     if split == "repeat":
@@ -39,6 +41,7 @@ def main(out, arm, split, mode):
                 "calibrate": "cal.rank",
                 "repeat": "repeat.rank",
                 "probe": "probe.rank",
+                "transfer2": "transfer2.rank",
             }.get(split, "ranks.jsonl")
         )
     if arm == "qwen":

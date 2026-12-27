@@ -43,6 +43,8 @@ ARMS["integrated"] = ("join/cues/rich", "conservative", "1-hybrid")
 ARMS["integrated-safe"] = ("join/cues/rich", "conservative", "1-fallback")
 for option in ("purpose", "envelope"):
     ARMS[option] = ("join/cues/rich", "conservative", "1-" + option)
+for option in ("closure", "anchors"):
+    ARMS[option] = ("join/cues/rich", "conservative", "1-envelope")
 NEGATIVE = re.compile(
     r"\b(?:general|open to all|public|mock|advertis\w*|classroom|guidelines?|display|curriculum|archive|template|introduction|policy|published|poster|sample|exhibition|handbook|manual|syllabus|noticeboard|brochure|textbook|guide|theatre|booklet|leaflet|fair|upload\w*|simulation|article|sales|research office)\b",
     re.IGNORECASE,
@@ -78,6 +80,9 @@ class Trial:
 
         models.mini = lambda: encoder
         self.trace = []
+        self.extension = arm if arm in ("closure", "anchors") else None
+        if self.extension:
+            self.bound = json.loads((out / "closure.json").read_text())
         self.key, self.rule, self.access = ARMS[arm]
         if self.key:
             self.head = Head(self.key)
@@ -119,6 +124,12 @@ class Trial:
                         x,
                         cut,
                         "follow" if self.rule == "follow" else "local",
+                    )
+                if self.extension:
+                    from closure import extra
+
+                    claims = extra(
+                        src, parts, x, claims, self.bound, self.extension == "anchors"
                     )
                 d["outputs"]["claim"] = {
                     "scores": x.tolist(),
