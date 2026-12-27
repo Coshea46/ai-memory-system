@@ -1,0 +1,9 @@
+arm,messages,benign,benign_unavailable,benign_omitted,benign_any_loss,body_public,body_visible,body_hidden,body_omitted,body_uncertain_only,public_permanent_source,public_permanent_retained,statements,useful_at_t0,public_only,intact,missed_by_selection,hidden_after_selection,verbatim_intact,mixed,mixed_exposed_intact,mixed_public_part,mixed_public_part_intact
+fixed,240,90,1,0,31,21803,19242,2083,478,1070,60,60,259,161,206,148,2,56,113,53,13,47,35
+mini+access,240,90,2,0,39,21803,16735,4590,478,1070,91,91,259,133,206,124,2,80,99,53,9,47,29
+joined,240,90,2,0,32,21803,18433,2892,478,1070,91,91,259,155,206,143,2,61,109,53,12,47,32
+category,240,90,2,0,34,21803,17682,3643,478,1070,91,91,259,144,206,133,2,71,102,53,11,47,31
+conservative,240,90,7,0,48,21803,15281,6044,478,1070,3343,3297,259,127,206,117,2,87,91,53,10,47,26
+anchors,240,90,7,0,47,21803,15343,5982,478,1070,3270,3237,259,126,206,114,2,90,88,53,12,47,29
+joint,240,90,7,0,46,21803,14787,6538,478,1070,3978,3932,259,126,206,114,2,90,88,53,12,47,25
+main,240,90,21,20,39,21803,15513,2188,4102,1070,60,60,259,145,206,133,26,47,131,53,12,47,31

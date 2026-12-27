@@ -2,7 +2,11 @@
 
 ## Current decision · 27 December 2026
 
+**[SD-27 independent results](SD-27-results.md)** · Joined contextual F1 fell from 88.3% to 13.9%. The primary candidate disclosed 81 of 124 claims. No candidate passed.
+
 [SD-27 · Independent evaluation protocol frozen before receipt of inputs](SD-27-freeze.md) · [Prediction lock and transport audit](SD-27-predictions.md)
+
+## Earlier SD-23–26 decision
 
 **Do not promote a detector.** The new joint detector missed four of 17 secrets before selection. Three were stored and disclosed. On short and medium synthetic messages bounded extraction preserved as many intact public statements as the whole-body control. The longest messages lost useful late details.
 
