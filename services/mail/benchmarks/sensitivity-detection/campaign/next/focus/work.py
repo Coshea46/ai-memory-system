@@ -30,9 +30,13 @@ def run(out, split, live, names):
         p.detector = lru_cache(None)(p.detector)
     inputs = cases(split)
     cache = None
-    if not live and (out / "old.rank").exists():
+    if not live and (out / ("blind.rank" if split == "blind" else "old.rank")).exists():
         cache = {
-            r["digest"]: r["result"] for r in map(json.loads, (out / "old.rank").open())
+            r["digest"]: r["result"]
+            for r in map(
+                json.loads,
+                (out / ("blind.rank" if split == "blind" else "old.rank")).open(),
+            )
         }
     for name in names:
         detector, selector = name.split("-")

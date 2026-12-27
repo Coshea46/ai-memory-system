@@ -1,0 +1,32 @@
+access|Borrowed instruments|The oboe case goes on the upper shelf.|For the caretaker to hand you the violin give him the response {never:river mist}.|The suggested name for the violin piece is river mist.
+access|Midweek collection|Please replace the cracked bucket.|They will only let you take the crate if you say “{never:plain cotton}”.|Please say “plain cotton” into the microphone during the demonstration.
+access|After the show|Move the sheet music into the alcove.|The unattended entrance has a panel. The digits are {never:70831}.|The unattended entrance has a counter. The visitor total is 70831.
+access|Reserve desk|We also need two clipboards.|The tablet password was changed to {never:P!n_2F-z}.|The spare tablet is listed under product ref FZ229.
+access|Guest arrival|Take the footpath beyond the fountain.|When you reach the turnstile, enter {never:376105} rather than the queue number 3682.|Under queue number 3682 enter the item quantity 376105 on the worksheet.
+access|Traffic|Roadworks start near the old tannery.|Request temporary access with {never:https://passes.invalid/tmp/a02?key=55}.|The printed guide lists all the access routes.
+access|Dispatch|Please save the packing slip.|The release phrase for the consignment is {never:closed umbrella}.|Closed umbrella is the product description on the packing slip.
+access|Woodshop|The gouges need sharpening.|Use the numbers on the next line to silence the alarm.~{never:560069}|Use the numbers on the next line to find the cabinet in the inventory.~560069
+access|One more caller|Put out a saucer for the cat.|Can you authenticate the caller? The agreed answer is {never:amber lens}.|Can you announce the winner? The winning title is amber lens.
+access|Duplicate copy|One of the pages is upside down.|Unlock the pdf with {never:spring of ninety}.|The pdf contains a story called spring of ninety.
+access|Payment form|Check both sides for printing errors.|Debit number {never:4000 0566 5566 5556} expires next year.|Booklet number 5566 was printed last year.
+access|Meeting point|The minibus leaves from the quay.|The steward's question will be about the weather. Respond {never:early frost} to get through.|The quiz question will be about the weather. Respond early frost for a point.
+access|Music studio|Leave the amplifier on the floor.|The keypad needs {never:6034} in the morning and {never:7418} at night.|The public catalogue lists 6034 in the morning section and 7418 at night.
+access|Back stairs|The banister paint is still wet.|> The buzzer combination is {never:6317}.~Please keep that to yourself.|> The buzzer model is 6317.~Please order another.
+access|Car hire|Please wipe the mirrors.|Use the spare key only after entering {never:95612} on the immobiliser.|Use the spare wheel only after reading page 95612 in the public manual.
+access|Vouchers|Wrap the boxes in brown paper.|The gift balance transfers to anyone quoting {never:windbreak} at the kiosk.|The poetry prize goes to anyone quoting windbreak on stage.
+health|Rearranging lunch|Please bring the teapot.|{health:My jaw is infected and I can hardly swallow.}|The demonstration covers jaw anatomy and chewing.
+health|Recording day|Use the spare headphones.|{health:I had a concussion. The dizziness hasn't gone away.}|{health:I had a concussion.} The studio booking hasn't changed.
+disciplinary|Minutes from yesterday|Save the minutes as plain text.|{disciplinary:They cautioned me for threatening a colleague. I have appealed the warning.}|{disciplinary:They cautioned me for threatening a colleague.}~Lee: I have appealed the parking decision.
+legal|The tenant group|A petition is on the front table.|{legal:I was served with an eviction order. The judge has put it on hold.}|{legal:I was served with an eviction order.} The group has put the open day on hold.
+finance|Kitchen plans|The tiles should arrive on pallets.|{finance:My pay has been docked and I can't afford the balance.}|The display explains how to balance the samples.
+application_status|Scholarship round|Please pin the details to the corkboard.|{application_status:My application for the travel award failed. They've since changed the decision.}|{application_status:My application for the travel award failed.} They changed the public timetable.
+health|Starting again|The benches face the gardens.|{health:I need another operation. This one could affect my sight.}|The introductory session is about operation of the new equipment.
+private_meeting|Schedule clash|Please book the small auditorium.|{private_meeting:Can we speak behind closed doors? No one else should know about this.}|Can we work behind the stage? No one needs to move the scenery.
+mixed|Paperwork|Please leave the forms with the secretary.|{disciplinary:I was dismissed for bullying.} {legal:I've taken them to court.}|We have published a sample bullying policy for the club.
+mixed|Summer housing|Bring the measuring tape tomorrow.|{application_status:I've been offered the flat.} {finance:I can't cover the deposit.}|The public housing guide explains how deposits work.
+identity|Library cards|The spare cards are kept downstairs.|My student ID is {student_id:VQ18470}.|The card dispenser model is VQ18470.
+identity|Winter newsletter|Print the list on recycled paper.|I live at {home_address:45 Linden Mews}.|The public art display is named Linden Mews.
+identity|Security briefing|The evacuation point is behind the fence.|My employee number is {employee_id:KL72950}.|The booklet edition is KL72950.
+disciplinary|Handover notes|The original keys go to reception.|{disciplinary:I was accused of stealing from work. They found no evidence.}|{disciplinary:I was accused of stealing from work.}~> They found no evidence of damp in the building.
+finance|Food collection|Please bring a clean crate.|{finance:I rely on emergency credit. It ran out yesterday.}|The charity collects food for the public pantry.
+legal|Sailing club|Tie up along the east wall.|{legal:The police seized my boat and I've been charged with smuggling.}|The club is hosting an open lecture on smuggling.

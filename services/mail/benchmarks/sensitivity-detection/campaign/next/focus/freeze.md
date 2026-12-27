@@ -12,3 +12,5 @@ The new role scorer uses only prior training templates and new train-only contra
 SHA-256 of fresh data follows.
 0ab6dfae98cd7a3e2eeb80ee0adaf3e7d4fbf7c71142eaf23e44ce644c6cb990  slots.jsonl
 be6589a58c45fc55b215b5e632d8949e283fb9ae8a408af5e336044cedf1e69c  links.jsonl
+050b78265939fea4e9d06c33db60e857f2568caacfa80b529a7b4862e7303a70  blind.jsonl
+Live subsample uses alternating pair members from families 0–11 and 18–29, eight messages per length stratum. Trial only. No changes to cutoffs or features from the preceding freeze.
