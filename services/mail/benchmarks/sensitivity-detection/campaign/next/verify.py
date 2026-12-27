@@ -80,7 +80,10 @@ def live(a, b):
 
 
 def counts(r, arm):
+    from types import SimpleNamespace
+
     from approach import ARMS
+    from integrity import validate_values
 
     truth = {tuple(x) for x in r["gold"] if x[3] == "never"}
     scan = r["scans"][0]
@@ -93,6 +96,11 @@ def counts(r, arm):
         or not all(isinstance(x, dict) for x in value["scores"])
     ):
         return d
+    for result, trace in zip(r["scans"], r["trace"], strict=True):
+        validate_values(
+            [SimpleNamespace(**s) for s in result["sources"]],
+            trace["outputs"]["value"]["scores"],
+        )
     proposed = {tuple(x["span"]) for x in value["scores"]}
     enriched = {tuple(x) for u in r["trace"][0].get("purpose", []) for x in u["extra"]}
     accepted = {tuple(x) for x in value["hits"]}

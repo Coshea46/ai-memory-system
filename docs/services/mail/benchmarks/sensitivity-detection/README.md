@@ -1,6 +1,22 @@
-# Mail sensitivity detection · 25–26 December 2026
+# Mail sensitivity detection · 25–27 December 2026
 
-## Current decision · 26 December 2026
+## Current decision · 27 December 2026
+
+**Keep the Pi gate closed.** On 176 synthetic emails the new classifier reduced exposed labels from 39 to 6 versus earlier MiniLM and kept 17 more public statements intact. The same configuration exposed four secrets on the next 120 and ten on a further 108. The final targeted change left two partial claims visible on 64 new messages. No candidate passed.
+
+[Decision](SD-22-transfer.md) · [All worker runs](SD-22-results.csv) · [Native span scores](SD-22-native.csv) · [Value proposals](SD-22-flow.csv) · [Reproduce](../../../../../services/mail/benchmarks/sensitivity-detection/campaign/next/README.md)
+
+| Experiment | Question |
+| --- | --- |
+| [SD-16](SD-16-protocol.md) | What counts as a privacy or utility failure? |
+| [SD-17](SD-17-boundaries.md) | Can neighbouring context help without broad masks? |
+| [SD-18](SD-18-secrets.md) | Where are exact values lost? |
+| [SD-19](SD-19-worker.md) | Does the gain survive Mail publication? |
+| [SD-20](SD-20-objects.md) | Does a visible object distinguish ordinary commands from credentials? |
+| [SD-21](SD-21-purpose.md) | Can an unresolved request be suppressed locally? |
+| [SD-22](SD-22-transfer.md) | Do secondary labels and local entity anchors transfer? |
+
+## Earlier decision · 26 December 2026
 
 **Keep the Pi gate closed.** The strongest combined detection still exposed two secrets on the first 96 messages and left only 61/112 useful public statements visible. The clean live repeat matched all 32 replays. These are cloud CPU results. [Decision and measured resources](SD-15-live.md)
 

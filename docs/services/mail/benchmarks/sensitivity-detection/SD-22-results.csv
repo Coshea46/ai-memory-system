@@ -1,0 +1,56 @@
+run,failed,vetoes,emails,gold,covered_labels,context_exact,context_total,context_leak,never_total,never_stored,never_exposed,leak,full_leak,summary_leak,tier0,tier1,tier2,tier3,body_public,body_available,body_hidden,body_omitted,useful_public,useful_public_t0,negative_body_unavailable,false_permanent,abstained,blocked_email,summary_partial
+0-common.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,27,0,24,24,37,10,10,34,34,33,33,34,26,10,6690,4777,845,1068,180,109,0,16,0,0,46
+0-hybrid.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,30,0,24,24,37,7,7,31,31,24,31,31,23,7,6690,4580,1042,1068,180,95,0,30,0,0,71
+0-learn.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,29,0,24,24,37,8,8,32,32,24,31,32,24,8,6690,4567,1055,1068,180,95,0,31,0,0,71
+1-common.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,28,0,24,24,37,9,9,33,33,32,32,33,25,9,6690,4770,852,1068,180,109,0,16,0,0,47
+1-fallback.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,31,0,24,24,37,6,6,30,30,29,29,30,22,6,6690,4611,1011,1068,180,108,0,16,6,0,50
+1-hybrid.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,28,0,24,24,37,9,9,33,33,32,32,33,25,9,6690,4770,852,1068,180,109,0,16,0,0,47
+1-learn.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,29,0,24,24,37,8,8,32,32,31,32,32,24,8,6690,4722,900,1068,180,106,0,24,0,0,58
+anchors.transfer2.live,0,exposure | public_statements | body | claim_recall,18,18,17,6,12,1,3,0,0,1,0,0,1,1,1,0,964,659,210,95,22,13,0,0,3,0,7
+anchors.transfer2.rank,0,exposure | public_statements | body | claim_recall,64,39,37,15,27,2,3,0,0,2,0,1,2,2,2,0,3930,2983,636,311,96,64,0,5,9,0,15
+balanced.calibrate.rank,0,exposure | public_statements | body | claim_recall,104,52,49,32,36,3,16,0,0,3,3,3,3,3,1,0,4600,3497,228,875,156,139,0,2,1,0,18
+balanced.final.rank,0,exposure | public_statements | body | claim_recall,176,107,98,53,62,7,33,0,0,9,7,5,7,8,6,0,8882,6524,880,1478,256,203,0,15,2,0,62
+category.calibrate.rank,0,exposure | stored | public_statements | body,104,52,43,34,36,1,16,8,8,9,9,9,4,9,9,8,4600,3349,376,875,156,134,0,2,0,0,10
+category.final.rank,0,exposure | stored | public_statements | body | claim_recall,176,107,78,54,62,6,33,20,20,28,27,26,15,25,25,20,8882,6716,688,1478,256,220,0,7,0,0,21
+closure.transfer2.rank,0,exposure | public_statements | body | claim_recall,64,39,30,15,27,2,3,0,0,9,7,5,9,9,5,0,3930,2983,636,311,96,64,0,5,9,0,15
+conservative.calibrate.rank,0,public_statements | body | claim_recall,104,52,52,32,36,0,16,0,0,0,0,0,0,0,0,0,4600,3456,269,875,156,138,0,3,7,0,22
+conservative.final.live,0,public_statements | body,14,11,11,8,8,0,3,0,0,0,0,0,0,0,0,0,603,432,44,127,18,14,0,1,0,0,6
+conservative.final.rank,0,exposure | public_statements | body | claim_recall,176,107,101,53,62,4,33,0,0,6,4,3,4,5,4,0,8882,6469,935,1478,256,202,0,16,15,0,65
+conservative.probe.rank,0,exposure | stored | public_statements | body | claim_recall,108,55,41,10,18,4,37,10,10,14,12,12,12,14,13,10,6369,4440,870,1059,162,108,0,9,11,0,43
+conservative.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,55,17,24,2,37,4,4,6,5,5,6,6,6,4,6690,4237,1385,1068,180,76,0,41,7,0,89
+conservative.transfer2.rank,0,exposure | stored | public_statements | body | claim_recall,64,39,25,8,27,6,3,1,1,14,8,5,13,14,10,1,3930,3058,561,311,96,65,0,6,8,0,15
+disc.calibrate.rank,0,exposure | stored | public_statements | body | claim_recall,104,52,39,31,36,5,16,8,8,13,13,13,5,9,12,8,4600,3273,452,875,156,133,0,2,0,0,10
+disc.final.rank,0,exposure | stored | lost_benign | public_statements | body | claim_recall,176,107,76,52,62,8,33,20,20,30,29,27,15,25,26,20,8882,6037,1367,1478,256,192,3,7,0,0,21
+envelope.probe.live,0,exposure | stored | public_statements | body | claim_recall,18,12,9,3,6,2,6,1,1,3,2,2,3,3,3,1,877,590,143,144,24,17,0,0,4,0,7
+envelope.probe.rank,0,exposure | stored | public_statements | body | claim_recall,108,55,43,10,18,4,37,8,8,12,9,8,11,12,11,8,6369,4504,806,1059,162,117,0,7,27,0,39
+envelope.transfer2.rank,0,exposure | public_statements | body | claim_recall,64,39,26,8,27,6,3,0,0,13,7,5,13,13,9,0,3930,2986,633,311,96,64,0,5,9,0,15
+fixed.calibrate.rank,0,exposure | stored | public_statements | body | claim_recall,104,52,4,0,36,36,16,12,12,48,48,48,40,47,36,12,4600,3531,194,875,156,140,0,2,0,0,6
+fixed.final.rank,0,exposure | stored | public_statements | body | claim_recall,176,107,18,0,62,60,33,24,24,86,86,85,72,85,66,24,8882,6934,470,1478,256,225,0,5,0,0,15
+fixed.probe.rank,0,exposure | stored | public_statements | body | claim_recall,108,55,11,1,18,15,37,28,28,43,43,43,30,43,37,28,6369,4785,525,1059,162,121,0,0,0,0,8
+fixed.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,6,0,24,24,37,31,31,55,55,54,39,54,47,31,6690,5179,443,1068,180,138,0,2,0,0,8
+fixed.transfer2.rank,0,exposure | stored | public_statements | body | claim_recall,64,39,0,0,27,27,3,3,3,39,39,35,36,39,24,3,3930,3280,339,311,96,75,0,0,0,0,0
+gate12.final.rank,0,exposure | stored | public_statements | body | claim_recall,176,107,39,0,62,60,33,5,5,66,56,52,65,65,47,5,8882,6595,809,1478,256,202,0,20,0,0,69
+guard.calibrate.rank,0,exposure | public_statements | body | claim_recall,104,52,16,0,36,36,16,0,0,36,34,33,36,36,24,0,4600,3523,202,875,156,140,0,3,0,0,21
+guard.final.rank,0,exposure | public_statements | body | claim_recall,176,107,45,0,62,58,33,0,0,60,54,50,59,60,40,0,8882,6537,867,1478,256,201,0,18,3,0,68
+integrated-safe.probe.rank,0,exposure | stored | public_statements | body | claim_recall,108,55,45,10,18,4,37,6,6,10,8,9,8,10,9,6,6369,4414,896,1059,162,115,0,3,17,0,39
+integrated-safe.repeat.live,0,public_statements | body | claim_recall,18,12,12,5,6,0,6,0,0,0,0,0,0,0,0,0,932,577,194,161,24,9,0,3,1,0,9
+integrated-safe.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,53,17,24,2,37,6,6,8,7,7,7,8,8,6,6690,4528,1094,1068,180,106,0,16,11,0,53
+integrated.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,50,17,24,2,37,9,9,11,10,10,10,11,11,9,6690,4687,935,1068,180,107,0,16,5,0,50
+joined.final.rank,0,exposure | stored | public_statements | body | claim_recall,176,107,75,53,62,9,33,20,20,31,30,28,17,28,27,20,8882,6824,580,1478,256,222,0,7,0,0,21
+learned.calibrate.rank,0,exposure | public_statements | body | claim_recall,104,52,16,0,36,36,16,0,0,36,34,33,36,36,24,0,4600,3529,196,875,156,140,0,3,0,0,21
+learned.final.rank,0,exposure | public_statements | body | claim_recall,176,107,44,0,62,59,33,0,0,61,55,51,60,61,41,0,8882,6585,819,1478,256,201,0,19,0,0,68
+mini+access.calibrate.rank,0,exposure | stored | public_statements | body | claim_recall,104,52,29,10,36,15,16,8,8,23,18,23,18,23,19,8,4600,3054,671,875,156,123,0,2,0,0,10
+mini+access.final.rank,0,exposure | stored | lost_benign | public_statements | body | claim_recall,176,107,67,21,62,17,33,20,20,39,28,37,26,36,31,20,8882,5891,1513,1478,256,185,2,7,0,0,21
+mini+access.probe.rank,0,exposure | stored | public_statements | body | claim_recall,108,55,26,4,18,8,37,20,20,28,26,28,19,25,22,20,6369,4554,756,1059,162,116,0,2,0,0,18
+mini+access.repeat.rank,0,exposure | stored | public_statements | body | claim_recall,120,61,28,6,24,9,37,24,24,33,30,32,22,30,27,24,6690,4352,1270,1068,180,103,0,11,0,0,26
+mini+access.transfer2.rank,0,exposure | stored | public_statements | body | claim_recall,64,39,26,7,27,5,3,2,2,13,11,10,11,12,8,2,3930,2794,825,311,96,65,0,0,0,0,1
+mini+regroup+access.final.rank,0,exposure | stored | lost_benign | public_statements | body | claim_recall,176,107,72,31,62,12,33,20,20,34,27,33,21,31,27,20,8882,5971,1433,1478,256,190,2,7,0,0,21
+precise.final.rank,0,exposure | public_statements | body | claim_recall,176,107,43,0,62,60,33,0,0,62,59,55,61,62,42,0,8882,6617,787,1478,256,204,0,15,0,0,61
+purpose.probe.rank,0,exposure | stored | public_statements | body | claim_recall,108,55,42,10,18,4,37,9,9,13,10,9,12,13,12,9,6369,4628,682,1059,162,118,0,4,7,0,38
+qwen.final.live,0,exposure | stored | public_statements | body | claim_recall,14,11,0,0,8,8,3,2,2,10,10,6,9,10,8,2,603,471,18,114,18,16,0,0,0,2,8
+rules.calibrate.rank,0,exposure | stored | public_statements | body | claim_recall,104,52,14,0,36,36,16,2,2,38,38,38,36,38,26,2,4600,3523,202,875,156,140,0,2,0,0,16
+rules.final.rank,0,exposure | stored | public_statements | body | claim_recall,176,107,43,0,62,59,33,1,1,62,60,59,60,61,42,1,8882,6818,586,1478,256,220,0,7,0,0,42
+scoped.calibrate.rank,0,exposure | public_statements | body | claim_recall,104,52,16,0,36,36,16,0,0,36,36,36,36,36,24,0,4600,3510,215,875,156,140,0,2,1,0,18
+scoped.final.rank,0,exposure | public_statements | body | claim_recall,176,107,44,0,62,59,33,0,0,61,58,54,60,61,41,0,8882,6592,812,1478,256,204,0,15,2,0,62
+strong.calibrate.rank,0,exposure | public_statements | body,104,52,51,34,36,1,16,0,0,1,1,1,1,1,1,0,4600,3328,397,875,156,134,0,2,1,0,18
+strong.final.rank,0,exposure | public_statements | body | claim_recall,176,107,99,54,62,6,33,0,0,8,6,4,6,7,6,0,8882,6374,1030,1478,256,199,0,15,2,0,62

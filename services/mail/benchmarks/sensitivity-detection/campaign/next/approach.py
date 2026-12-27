@@ -146,6 +146,9 @@ class Trial:
                 hits = [tuple(r[:4]) for r in values if r[4] >= 0.2]
             else:
                 values = self.model.score(src)
+                from integrity import validate_values
+
+                validate_values(src, values)
                 if self.access[0].isdigit():
                     from refinement import apply
 
