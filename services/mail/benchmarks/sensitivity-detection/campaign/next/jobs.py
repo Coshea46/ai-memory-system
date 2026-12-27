@@ -18,6 +18,15 @@ from deck import cases
 SAMPLE = [0, 18, 36, 54, 72, 90, 96, 108, 126, 162, 5, 51, 101, 143]
 
 
+def sample(split):
+    if split == "probe":
+        return [0, 6, 12, 18, 24, 30, 36, 48, 60, 72, 84, 96, 5, 25, 39, 55, 79, 105]
+    if split == "repeat":
+        return [0, 8, 16, 24, 32, 40, 48, 60, 72, 84, 96, 108, 3, 29, 53, 85, 99, 119]
+    assert split == "final"
+    return SAMPLE
+
+
 def main(out, arm, split, mode):
     sys.addaudithook(_offline)
     encoder = MiniLM(ROOT)
@@ -26,9 +35,11 @@ def main(out, arm, split, mode):
     if mode == "rank":
         replay(
             out
-            / {"calibrate": "cal.rank", "repeat": "repeat.rank"}.get(
-                split, "ranks.jsonl"
-            )
+            / {
+                "calibrate": "cal.rank",
+                "repeat": "repeat.rank",
+                "probe": "probe.rank",
+            }.get(split, "ranks.jsonl")
         )
     if arm == "qwen":
         assert mode == "live"
@@ -56,7 +67,7 @@ def main(out, arm, split, mode):
         ),
         flush=True,
     )
-    for i in SAMPLE if mode == "live" else range(len(data)):
+    for i in sample(split) if mode == "live" else range(len(data)):
         if scan:
             scan.trace = []
         with tempfile.TemporaryDirectory() as tmp:

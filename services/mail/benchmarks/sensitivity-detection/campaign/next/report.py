@@ -17,7 +17,7 @@ from spans import metrics, native, spans
 from study import write
 
 from deck import cases
-from jobs import SAMPLE
+from jobs import sample
 
 
 def detail(c, row):
@@ -179,14 +179,15 @@ def evaluate(p, folder):
     if cfg["config"]["ranks"]:
         assert len(rows) == len(meta)
     else:
-        assert [r["id"] for r in rows] == [list(meta)[i] for i in SAMPLE]
+        assert [r["id"] for r in rows] == [list(meta)[i] for i in sample(split)]
     return dict(**results, **extra), by
 
 
 def paired(data, folder):
     result = []
     for name, rows in data.items():
-        if not name.endswith(".final.rank"):
+        split = name.split(".")[1]
+        if split not in ("final", "repeat", "probe") or not name.endswith(".rank"):
             continue
         keys = sorted({r["family"] for r in rows})
         idx = np.random.default_rng(2712).integers(len(keys), size=(10000, len(keys)))
@@ -196,10 +197,10 @@ def paired(data, folder):
                 [sum(r.get(key, 0) for r in rows if r["family"] == k) for k in keys]
             )
 
-        for ref in ("fixed", "mini+access"):
+        for ref in ("fixed", "mini+access", "conservative"):
             if name.startswith(ref + "."):
                 continue
-            base = data.get(ref + ".final.rank")
+            base = data.get(ref + "." + split + ".rank")
             if not base:
                 continue
             for k, n in [

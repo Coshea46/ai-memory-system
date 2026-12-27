@@ -41,6 +41,8 @@ for _rule in (
     ARMS[_rule] = (None, None, _rule)
 ARMS["integrated"] = ("join/cues/rich", "conservative", "1-hybrid")
 ARMS["integrated-safe"] = ("join/cues/rich", "conservative", "1-fallback")
+for option in ("purpose", "envelope"):
+    ARMS[option] = ("join/cues/rich", "conservative", "1-" + option)
 NEGATIVE = re.compile(
     r"\b(?:general|open to all|public|mock|advertis\w*|classroom|guidelines?|display|curriculum|archive|template|introduction|policy|published|poster|sample|exhibition|handbook|manual|syllabus|noticeboard|brochure|textbook|guide|theatre|booklet|leaflet|fair|upload\w*|simulation|article|sales|research office)\b",
     re.IGNORECASE,
@@ -136,9 +138,15 @@ class Trial:
                 if self.access[0].isdigit():
                     from refinement import apply
 
-                    hits, abstain = apply(
-                        src, values, self.cut, self.access.split("-")[1]
-                    )
+                    method = self.access.split("-")[1]
+                    if method in ("purpose", "envelope"):
+                        from envelope import apply as scope
+
+                        hits, abstain, d["purpose"] = scope(
+                            src, values, method == "envelope"
+                        )
+                    else:
+                        hits, abstain = apply(src, values, self.cut, method)
                 elif self.access in ("precise", "scoped"):
                     hits, abstain = narrow(
                         src, values, self.cut, self.access == "scoped"

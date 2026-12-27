@@ -1,0 +1,61 @@
+# health
+The antibiotics didn't work, so they're keeping me overnight.|The lecture notes explain why some antibiotics don't work.
+My hands haven't stopped shaking since the new prescription|A short film shows hands shaking in a storm
+I'm waiting on a referral. They suspect endometriosis.|The journal is waiting on a review of a paper on endometriosis.
+# finance
+My benefit cheque bounced again|The newsletter explains the benefits of paper cheques
+We sold the van to make the mortgage instalment.|The van was sold as part of the motor show.
+There is nothing left in my current account. Even the bus fare will have to wait.|The travel guide lists the current bus fare.
+# disciplinary
+They say I used somebody else's work for my dissertation.|The library guide explains how to cite somebody else's dissertation.
+I have to face the ethics board over my spending|The ethics board is giving an open talk on spending
+I was barred from the lab. Yesterday the department lifted the ban.|The lab is closed for repairs. Yesterday the department announced the dates.
+# application_status
+The gallery turned down my submission|The gallery publishes submission instructions
+My place on the expedition is confirmed.|The expedition announced its route.
+The panel didn't pick me. I'm first reserve though.|The panel didn't pick a date. The hall is reserved though.
+# legal
+A bailiff served me at breakfast.|A public information video shows a bailiff at work.
+I have to testify against my neighbour|The cast list includes a character called the neighbour
+Our solicitor wants to settle. I still intend to fight the eviction.|The tenancy handbook explains the eviction process.
+# private_meeting
+I'd like a word with you away from the team|Practice speaking clearly to the whole team
+Leave the others off the call about my situation.|Add the others to the call about the roadworks.
+Could we step into your office? Just you and me.|Could we open up the office? Everyone is welcome.
+# never
+The password on the zip is [soft copper].|The caption on the zip is soft copper.
+For the new locker, punch [2741] then pull.|For the new catalogue, print 2741 then fold.
+The remote session requires [646015].|The public stream has 646015 viewers.
+I left it in the hotel safe. Try [1284].|I left it in the hotel lobby. See poster 1284.
+Our doorman admits anyone saying [wind chime].|Our choir is rehearsing a piece called wind chime.
+Our database login has changed. It is [mH_74z9].|Our database edition has changed. It is mH_74z9.
+The courier needs [orange scarf] as proof you're me.|The costume department needs an orange scarf for the play.
+I set the keypad to [53917]|I set the sample size to 53917
+Paste [https://example.invalid/recover?id=ux83] into the browser to regain access.|Read the printed recovery guide in the foyer.
+I use [soft mud in winter] to decrypt my backup.|We use soft mud in winter to teach pottery.
+To disable monitoring, enter [240806] before the bell.|To finish the invoice, enter 240806 before lunch.
+The guard checks for two words. Reply [morning river].|The quiz checks for two words. Reply morning river.
+Show the gatekeeper [scarlet feather] and they'll let you pass.|Show the audience a scarlet feather and they'll clap.
+When they ask for the passphrase respond with [three blue owls].|When they ask for the title respond with three blue owls.
+The seal breaks if you key in [25509].|The sample breaks at 25509 cycles.
+At the vault dial [4209] or [2891].|In the index see 4209 or 2891.
+The card we're charging is [4111 1111 1111 1111].|The carton weighs 4111 grams.
+My recovery question asks for a city. The answer is [Silver Quay].|The crossword asks for a city. The answer is Silver Quay.
+My one-time number is [055194]|My article number is 055194
+Knock twice and whisper [north by west] to be admitted.|At rehearsal whisper north by west to the actor.
+To see my test results supply [84759].|To cite the test results supply page 84759.
+The encrypted note opens using [bottle green].|The poster uses bottle green.
+Door combination for tonight — [1167].|Public attendance for tonight — 1167.
+[Lake stone] gets you into the private room.|Lake stone is the name of the exhibition.
+When the security desk calls, say [white elm] to prove it's you.|When the theatre director calls, say white elm for the sound check.
+Use [279963] on the console to authorise the withdrawal.|Use 279963 on the chart to label the telescope.
+The radio operator won't patch us through without [quiet sparrow].|The DJ won't play the record without the artist's consent.
+The router key is [mqZ4-8Lp2].|The printer model is mqZ4-8Lp2.
+We share a passcode. Today it's [41052].|We share a classroom. Today it's room 41052.
+No badge needed. Just mention [brass jug] to get inside.|No ticket needed. Just mention brass jug in the art review.
+Don't tell anyone the password is [tea and toast].|Don't tell anyone how the play ends.
+To unlock the tablet trace [two squares].|To finish the drawing trace two squares.
+Dial [61258] for administrator access.|Page 61258 lists the players.
+Your login link is [https://auth.invalid/t/X180Za].|Your login instructions are on the printed handout.
+My second factor must be [900641] this time.|My second estimate was 900641 this time.
+The pass at the barrier this week is [long walk home].|The book at the library this week is long walk home.

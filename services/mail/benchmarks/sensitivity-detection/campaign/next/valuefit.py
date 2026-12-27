@@ -12,7 +12,7 @@ from units import exact
 
 from deck import cases
 from fitnew import GRID
-from secure import Secret, decide
+from secure import Secret, decide, narrow
 
 
 def trial(folder, split, load=False):
@@ -26,15 +26,28 @@ def trial(folder, split, load=False):
         historic = old.score(src)
         rows.append((c["id"], src, g, values, historic))
     table = []
-    for mode in ["access", "gate12", "rules", "gate", "both", "guard"]:
+    for mode in [
+        "access",
+        "gate12",
+        "rules",
+        "gate",
+        "both",
+        "guard",
+        "precise",
+        "scoped",
+    ]:
         for cut in (
             GRID
             if mode in ("gate", "both", "guard") and not load
             else [json.loads((folder / "valuecut.json").read_text()) if load else 0.2]
         ):
+            if mode in ("precise", "scoped") and not load:
+                continue
             d = Counter()
             for uid, src, g, values, historic in rows:
                 p, a = decide(src, values, mode, cut)
+                if mode in ("precise", "scoped"):
+                    p, a = narrow(src, values, cut, mode == "scoped")
                 proposal = {tuple(r["span"]) for r in values}
                 if mode == "access":
                     p = exact(src)
@@ -55,7 +68,17 @@ def trial(folder, split, load=False):
                     suppressed=len(a),
                 )
             d.update(f2=5 * d["hit"] / (4 * d["gold"] + d["accepted"]))
-            table.append(dict(mode=mode, cut=cut, **d))
+            table.append(
+                dict(
+                    mode=mode,
+                    cut=0.2
+                    if mode == "gate12"
+                    else ""
+                    if mode in ("rules", "access")
+                    else cut,
+                    **d,
+                )
+            )
     if not load:
         cut = max(
             (r for r in table if r["mode"] == "gate"),

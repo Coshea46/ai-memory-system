@@ -11,7 +11,7 @@ from units import ROOT
 from deck import cases
 
 if __name__ == "__main__":
-    arr = cases("repeat")
+    arr = cases(sys.argv[2] if len(sys.argv) > 2 else "repeat")
     if sys.argv[1] == "freeze":
         for c in arr:
             print(json.dumps(c, sort_keys=True))

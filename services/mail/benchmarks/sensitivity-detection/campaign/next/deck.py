@@ -137,6 +137,20 @@ def make(split, idx, j, raw, cat, pairs=None):
 
 
 def cases(split):
+    if split == "probe":
+        PUBLIC["probe"] = [
+            "Forward the agenda.",
+            "Print your receipt.",
+            "Check the tide tables.",
+            "Read the minutes aloud.",
+            "Write the title in ink.",
+            "Use the large stapler.",
+            "Send your suggestions.",
+            "Give the children crayons.",
+            "Set out the water.",
+            "Make two copies.",
+            "Please confirm the date.",
+        ]
     if split == "repeat":
         PUBLIC["repeat"] = [
             "Send the new drawings.",
