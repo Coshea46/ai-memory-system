@@ -2,6 +2,8 @@
 
 ## Current decision · 27 December 2026
 
+[SD-27 · Independent evaluation protocol frozen before receipt of inputs](SD-27-freeze.md)
+
 **Do not promote a detector.** The new joint detector missed four of 17 secrets before selection. Three were stored and disclosed. On short and medium synthetic messages bounded extraction preserved as many intact public statements as the whole-body control. The longest messages lost useful late details.
 
 [SD-23 · Selector omissions](SD-23-selection.md) · [SD-24 · Secret roles](SD-24-roles.md) · [SD-25 · Continuations](SD-25-continuity.md) · [SD-26 · Confirmation and decision](SD-26-confirmation.md)
