@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+here=$PWD
+mail=$(realpath ../../../..)
+export PYTHONPATH="$mail/src:$mail/scripts:$here:$here/..:$here/../../shared:$here/../../few-shot:$here/../../calibration"
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MAIL_CPU_THREADS=2 TOKENIZERS_PARALLELISM=false PYTHONDONTWRITEBYTECODE=1
+exec python ../../shared/offline.py "$here/$@"

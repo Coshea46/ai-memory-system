@@ -1,0 +1,26 @@
+{
+  "audit": {
+    "assignment.jsonl": "c48aadb68a509832c363f9f75d809021a734c9db99bef3251e8503d8c9dc616e",
+    "edges.jsonl": "bc139f5d2f339d5ac0789061aa58c3987b8f8dfb60e1b8f59aaeeca9997c0999",
+    "overlap.jsonl": "fb2971c8b1bd51d40086829d0a64b68810090360e9e40a594a88c5e59e6c7a95",
+    "split.json": "c40f1819c478bfb6b706bc5ac31b93a36a4cdd1b31aa94cc0c9e0c9346bcc430"
+  },
+  "commit": "68efd6460029ca494a59a1b8910602339d7621bf",
+  "evidence": {
+    "coverage.csv": "3723849e8fa4e538ed80ee3b1357a3dee384ef624d6bf5727f30123dbd3e0090",
+    "jobs.csv": "1cdc92be74f27dfad1ad58cc2fd366afb14fa159c2fe403130e5d774c6c201b7",
+    "offsets.jsonl": "290ac8ee35f7f240bae6d32a420c406f1f246cddcffd2fb7e26a9d4fca6e115f",
+    "tiers.jsonl": "803e27fc66dbd59f03c31df4d80920ddb3b1d2981b1e163e3fa5badab03e498f"
+  },
+  "freeze": "76e3635c237e0967d8fef0debc46712567102228720671d3fa0513038d88b7ff",
+  "inputs": {
+    "D": "fa9260009d031118225ae7dd04c6bdebab5c7b0eca4afbccf0e3e19aebf03621",
+    "E": "a5ed06083f1389b6e6722267e37fa79b50b609e21c4850484d9998aa01d29758",
+    "G": "c0cf86c6e2bf43af7566cba6c6a2509d6f09fe43d5d7e3dcc4265f203197a711"
+  },
+  "receipts": {
+    "D": "1d3534b52c713606a05556b9d1f0bd96acc7e10bea0a9300bf7da0d6cb7d4bff",
+    "E": "c5e226427bfec5627c78286ed04a7ab6258daa5e5c15bddd5837ff37490597c9",
+    "G": "55433450a750b8822dbee0a3c6679905b6deade1bba7cb7c84e3878ea3690dd5"
+  }
+}

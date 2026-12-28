@@ -1,0 +1,25 @@
+run,veto,emails,complete,blocked_email,abstained,gold,under,full_leak,leak,tier0,tier1,tier2,tier3,context_total,context_exact,context_leak,never_total,never_stored,never_exposed,char_gold,char_intersection,char_adequate,body_public,body_omitted,body_hidden,body_available,useful_chars,useful_kept,useful_visible,useful_public,useful_public_t0,negative_body_unavailable,key_public_summary,key_public,summary_partial,summary_leak,vectors,embedding_bytes,view_bytes
+anchors-bounded.blind.batch,leak | stored | recall | statements | body,64,64,0,44,40,2,2,2,1,1,1,2,20,15,0,17,2,2,952,943,934,32289,9324,4093,18872,3803,3410,2896,91,69,0,36,64,10,2,2165,3325440,148626
+anchors-bounded.links.batch,leak | recall | statements | body,48,48,0,12,43,8,3,8,8,8,8,0,43,28,8,0,0,0,1389,1236,1227,2298,350,535,1413,1948,1948,1413,55,40,0,37,48,14,4,880,1351680,21929
+anchors-bounded.slots.batch,leak | stored | lost_negative | statements | body,64,64,1,11,35,6,5,6,6,6,6,6,0,0,0,35,6,6,291,237,237,4334,513,686,3135,3898,3821,3135,96,68,1,53,64,32,5,1349,2072064,36457
+carry-bounded.links.batch,leak | recall | statements | body,48,48,0,12,43,3,3,3,3,3,3,0,43,33,3,0,0,0,1389,1330,1330,2298,350,910,1038,1948,1948,1038,55,33,0,30,48,14,0,771,1184256,18496
+conservative-all.legacy.batch,leak | recall | statements | body,176,176,0,15,107,6,4,6,4,5,4,0,62,53,4,33,0,0,2680,2618,2601,8882,0,947,7935,6445,6445,5511,256,205,0,36,80,65,3,2544,3907584,88928
+conservative-bounded.legacy.batch,leak | recall | statements | body,176,176,0,15,107,6,4,6,4,5,4,0,62,53,4,33,0,0,2680,2618,2601,8882,2364,935,5583,6445,6445,5511,256,205,0,36,80,66,3,3497,5371392,76843
+conservative-bounded.legacy.live,leak | recall | statements | body,12,12,0,0,7,1,0,1,1,1,1,0,5,4,1,2,0,0,172,169,169,579,129,46,404,442,442,396,18,14,0,1,6,3,0,247,379392,5590
+conservative-eligible.legacy.batch,leak | recall | statements | body,176,176,0,15,107,6,4,6,4,5,4,0,62,53,4,33,0,0,2680,2618,2601,8882,1408,935,6539,6445,6445,5511,256,205,0,36,80,65,3,3348,5142528,79137
+conservative-rank.legacy.batch,leak | recall | statements | body,176,176,0,15,107,6,4,6,4,5,4,0,62,53,4,33,0,0,2680,2618,2601,8882,1478,935,6469,6445,6377,5443,256,202,0,36,80,65,3,3328,5111808,78621
+conservative-rank.legacy.live,leak | recall | statements | body,12,12,0,0,7,1,0,1,1,1,1,0,5,4,1,2,0,0,172,169,169,579,109,46,424,442,430,384,18,14,0,1,6,2,0,228,350208,5419
+fixed-bounded.blind.batch,leak | stored | recall | statements | body,64,64,0,0,40,33,25,29,20,26,21,12,20,1,15,17,12,12,952,222,146,32289,9324,2026,20939,3803,3410,3027,91,69,0,36,64,3,17,2400,3686400,162858
+fixed-bounded.links.batch,leak | recall | body,48,48,0,0,43,42,42,42,42,42,34,0,43,1,42,0,0,0,1389,60,51,2298,350,97,1851,1948,1948,1851,55,53,0,47,48,0,42,1283,1970688,34246
+fixed-bounded.slots.batch,leak | stored | statements | body,64,64,0,0,35,29,29,29,15,28,29,29,0,0,0,35,29,29,291,157,79,4334,436,363,3535,3898,3898,3535,96,72,0,56,64,6,29,1527,2345472,43156
+gate-bounded.slots.batch,leak | stored | statements | body,64,64,0,3,35,11,11,11,7,11,11,11,0,0,0,35,11,11,291,211,191,4334,436,658,3240,3898,3898,3240,96,61,0,50,64,35,9,1372,2107392,37850
+joint-all.blind.batch,leak | stored | recall | statements | body,64,64,0,30,40,4,4,4,3,3,3,4,20,15,0,17,4,4,952,922,913,32289,0,4314,27975,3803,3803,2952,91,65,0,34,64,8,2,1069,1641984,195309
+joint-bounded.blind.batch,leak | stored | recall | statements | body,64,64,0,30,40,4,3,3,2,2,2,3,20,15,0,17,3,3,952,922,913,32289,9324,2330,20635,3803,3410,2723,91,64,0,33,64,11,3,2224,3416064,156609
+joint-bounded.blind.live,leak | stored | recall | statements | body,24,24,0,10,16,1,1,1,1,1,1,1,8,6,0,6,1,1,360,351,351,12542,3772,820,7950,1490,1265,1082,33,23,0,11,24,4,1,843,1294848,60896
+joint-eligible.blind.batch,leak | stored | recall | statements | body,64,64,0,30,40,4,4,4,3,3,3,4,20,15,0,17,4,4,952,922,913,32289,112,4314,27863,3803,3803,2952,91,65,0,34,64,8,2,2701,4148736,191349
+joint-rank.blind.batch,leak | stored | recall | statements | body,64,64,0,30,40,4,4,4,3,3,3,4,20,15,0,17,4,4,952,922,913,32289,1123,4179,26987,3803,3754,2903,91,63,0,34,64,8,2,2645,4062720,186818
+joint-rank.blind.live,leak | stored | recall | statements | body,24,24,0,10,16,1,1,1,1,1,1,1,8,6,0,6,1,1,360,351,351,12542,1024,1491,10027,1490,1468,1198,33,23,0,12,24,4,1,982,1508352,69454
+link-bounded.links.batch,leak | recall | statements | body,48,48,0,12,43,5,3,5,5,5,5,0,43,32,5,0,0,0,1389,1281,1281,2298,350,560,1388,1948,1948,1388,55,40,0,37,48,14,1,858,1317888,21352
+rule-bounded.slots.batch,leak | stored | statements | body,64,64,0,3,35,9,8,9,7,9,9,9,0,0,0,35,9,9,291,226,214,4334,436,659,3239,3898,3898,3239,96,66,0,52,64,35,8,1395,2142720,37967
+scoped-bounded.slots.batch,leak | stored | lost_negative | statements | body,64,64,0,17,35,7,7,7,5,7,7,7,0,0,0,35,7,7,291,239,228,4334,436,945,2953,3898,3898,2953,96,59,1,48,64,40,6,1287,1976832,34381
+wide-bounded.slots.batch,leak | stored | statements | body,64,64,0,3,35,10,10,10,7,10,10,10,0,0,0,35,10,10,291,211,198,4334,436,662,3236,3898,3898,3236,96,61,0,50,64,36,8,1370,2104320,37724

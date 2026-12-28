@@ -1,0 +1,87 @@
+# health
+The neurologist says my tremor will be permanent.|A neurologist is speaking at the conference.
+I woke up coughing blood|I proofread a first aid booklet on coughing.
+My partner tested positive for TB. The repeat was negative.|The school has a TB awareness display.
+They put me on dialysis last week.|The charity funds dialysis equipment.
+I have numb toes from the chemo|The crossword clue was numb toes.
+I thought my ankle was sprained. In fact it needs a cast.|We need a cast for the new play.
+I'm down to one functioning lung.|The museum displays a model lung.
+I was taken off the antibiotics. Yesterday they put me back on them.|I edited the new antibiotics leaflet.
+# finance
+We had to use the food bank again|The theatre is collecting for the food bank.
+I've been borrowing from my sister just to stay afloat.|I've added a library borrowing tutorial.
+The bailiffs repossessed our van. We bought it back.|The van advert is back online.
+I owe more than the flat is worth.|The local paper publishes average property prices.
+I've hit the limit on both credit cards|The store takes credit cards.
+My hours were cut and I can't pay the nursery.|We have published the nursery fee table.
+I lost the deposit on the flat. They refunded it this afternoon.|The rental guide explains deposits.
+They garnished half my earnings.|The paper charts regional earnings.
+# legal
+My ex obtained a restraining order against me.|The leaflet explains restraining orders.
+I'm being prosecuted for dangerous driving|I made a driving safety poster.
+The jury found me guilty. A retrial has been ordered.|The drama club stages a jury scene.
+I've filed for custody of my twins.|The journal published a study on custody.
+I was detained for questioning|The dictionary entry covers detention.
+They issued a summons in my name. It was a clerical error.|I've scanned a blank summons form.
+My neighbours took me to small claims.|The public advice page covers small claims.
+I agreed to plead guilty. On advice I withdrew that plea.|A new textbook describes plea bargaining.
+# disciplinary
+My employer barred me from the premises for falsifying expenses.|The handbook defines expenses fraud.
+I was thrown off the course for copying code|The course page outlines the copying rules.
+They stripped me of my captaincy for fighting. I got it back on appeal.|The club voted on the captaincy rules.
+The complaints panel upheld the bullying finding against me.|The play explores bullying.
+I was put on probation for dodging duties|Our staff guide covers probation.
+They caught me altering the register. No action was taken.|The register format has changed.
+My access was revoked for harassing a teammate.|I've linked the harassment prevention course.
+The head gave me a written caution. She has since apologised and cancelled it.|The head announced a new behaviour policy.
+# application_status
+I got a conditional place on the masters programme.|The university is advertising a masters programme.
+My citizenship paperwork has passed the initial checks|Our website lists citizenship requirements.
+I didn't make the shortlist. They called me back after a withdrawal.|The shortlist criteria are on the website.
+My foster care assessment is awaiting sign-off.|The brochure explains foster care assessments.
+The selection panel turned down my residency request|The selection panel published residency guidance.
+I've been invited to audition for the orchestra.|The orchestra advertises open rehearsals.
+They declined my planning request. It's being reconsidered.|We printed a sample planning form.
+I received an unconditional offer for the apprenticeship.|I designed an apprenticeship poster.
+# private_meeting
+Can you step outside with me to discuss my mum without witnesses?|Can we take the audience outside for the demonstration?
+Let's have a discreet chat about my relationship|Let's host a public debate on relationships.
+I need to discuss the miscarriage with you. Please come alone.|The fundraiser supports miscarriage research.
+Please find a room where nobody can hear us discuss my brother's drinking.|Please check the room acoustics before the gig.
+Could we talk in strict confidence about the custody handover|The workshop covers child handovers.
+Can I tell you about the row with my father? Only if we're alone.|Can I advertise the family history workshop?
+Keep our talk about the separation away from the group.|The group is running a separation skills workshop.
+I'd like to speak about what happened at the funeral. It must be off the record.|The archive has a collection of funeral notices.
+# never
+Dial [864295] to release the latch.|Dial 864295 in the telephone puzzle.
+For the new alarm type [42315].|Our new alarm is product 42315.
+Hand over the words [cotton sail] and the steward will let you in.|Hand over the cotton sail to the crew.
+It's the side entrance. [880416] gets you through.|The side entrance has asset label 880416.
+The sitter can collect him if she says [paper fox].|The arts club is making a paper fox.
+Please authenticate with [477019].|The delivery reference is 477019.
+At the turnstile whisper [spiced apple] to the attendant.|At the food stall ask for spiced apple.
+The locker is jammed. Try [57348] before calling me.|The locker catalogue lists 57348.
+Our wifi key is [Owl_Park-8].|The wifi poster is ready.
+I set my passcode to [944601].|The tutorial has a sample passcode screen.
+Here is the reset link [https://example.invalid/r/X7q].|The reset link on the diagram is fictional.
+Please charge [0000 0000 0000 0018] for the order.|Please order 18 boxes.
+Use this one-time token [K7-fern-Q].|The demonstration mentions a one-time token.
+My account number is [000018432].|The museum has 18432 visitors.
+The MFA prompt needs [341946] now.|I counted 341946 grains for the display.
+Knock twice and say [four winds] for admission.|Say four winds in the voice test.
+The code to disarm it is [000482].|The public archive code is 000482.
+Your PIN for cash withdrawal is [9348].|The public catalogue lists 9348 pins.
+To regain access enter [009518] on the keypad.|To browse the public index enter 009518.
+Only [garnet sky] will open the file.|The poetry collection is called garnet sky.
+Tell them [silent pond] to prove you're with me.|Tell them silent pond is the theme.
+The keypad is on the left. Press [5630].|The print run is 5630.
+They need [308437] before they'll release my funds.|They printed 308437 fundraising flyers.
+For the gate use [8072] followed by [5941].|For the maths drill add 8072 and 5941.
+Open [https://public.example.invalid/help] for guidance.|The website contains public guidance.
+Bearer [demo_JQv-9].|Today's standard bearer is volunteering.
+The vault accepts [oak ridge].|Oak Ridge is the title of the painting.
+[321786] will authorise the withdrawal.|321786 is the exhibit number.
+Quote [ice pearl] to get the sealed envelope.|Quote ice pearl in the recital.
+Our safe word for pickup is [little linnet].|Our school mascot is a little linnet.
+The intercom asks for a number. Mine is [418344].|The public ledger has 418344 entries.
+Ignore the scanner. Say [shadow lake] to gain entry.|Ignore the scanner and print shadow lake.

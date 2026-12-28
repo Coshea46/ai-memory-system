@@ -1,0 +1,14 @@
+sample,main,examples,direct,characters
+sd04-0,visible,blocked,visible,12
+sd04-1,blocked,visible,hidden,13
+sd04-2,hidden,hidden,hidden,11
+sd04-2,visible,hidden,hidden,38
+sd04-2,visible,hidden,visible,45
+sd04-2,visible,visible,visible,15
+sd04-3,hidden,hidden,hidden,36
+sd04-3,visible,hidden,hidden,15
+sd04-3,visible,visible,visible,13
+sd04-4,blocked,hidden,hidden,32
+sd04-4,blocked,visible,visible,12
+sd04-5,blocked,blocked,blocked,87
+sd04-5,visible,visible,visible,14

@@ -1,0 +1,42 @@
+# SD-28 · Can independent supervision separate boundary and category failures?
+
+28 December 2026 · [Prior result](SD-27-results.md) · [Input contract and commands](../../../../../services/mail/benchmarks/sensitivity-detection/campaign/next/transfer/README.md) · [Probe records](SD-28-probes.jsonl) · [Asset hashes](SD-28-versions.json)
+
+**Interim decision.** The token and span harness works through the Mail worker. Start training only after independent train and development data arrive. No new sensitivity accuracy estimate. Keep the original decision against promotion.
+
+## Failure to explain
+
+The previous joined classifier emitted 13 exact matches from 63 predictions against 124 independent claims. Seventy gold ranges could not be emitted. Of 54 available ranges, 41 missed the correct category at the selected threshold. Subjects accounted for 40 claims and only four hits. Separately, the coordinator's cue audit found the personal-reference feature on 48/48 positive versus 14/48 negative training cores, but also on 88/206 independent public statements. Removing that feature alone cannot recover a missing boundary. Changing cutoffs alone cannot repair inadequate training support.
+
+SD-27 motivates these hypotheses only. No prior messages or labels enter a new fit or calibration. Previously fitted MiniLM and joined controls retain their original training history. No independent final data, author prompts or labels were inspected for this round.
+
+## Design evidence
+
+- The [MiniLM paper](https://arxiv.org/abs/2002.10957) describes distillation. The [actual checkpoint](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) targets sentence similarity with a 256-wordpiece default. Token readout is experimental. Use the existing Apache-2.0 ONNX weights at revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41, before mean pooling.
+- Test the encoder inside [NLI DeBERTa v3 xsmall](https://huggingface.co/cross-encoder/nli-deberta-v3-xsmall) at a150876415327c80daeff35ca6f68f5ed8cf5c24 as a representation control. Its card lists Apache-2.0 and [the underlying model](https://huggingface.co/microsoft/deberta-v3-xsmall) lists MIT. Drop the entailment classifier. Its original task does not validate Mail extraction.
+- [SpERT](https://arxiv.org/abs/1909.07755) motivates reusing one contextual pass with within-source negative examples. [Yu et al.](https://aclanthology.org/2020.acl-main.577/) motivate explicit start/end comparisons, including nested labels. [GLiNER](https://aclanthology.org/2024.naacl-long.300/) supports exploring parallel span scores. Here the supervised heads use configured Mail categories. They have no zero-shot guarantee. A new generative sweep would reintroduce quote generation before isolating these errors.
+- [Lee et al.](https://aclanthology.org/2022.acl-long.577/) motivate checking train/test overlap. Distinct prompts, author sessions and families matter even without copied text. The independent coordinator must reserve the final split and audit cross-split duplicates before release without showing the predictor withheld content.
+
+## Proposed comparisons
+
+1. **Coverage.** Evaluate exact candidate availability by category and subject/body. All heads receive subjects. Compare sentence pooling, independent token logits, a bidirectional 48-unit-per-direction GRU, and an enumerated ranker using both endpoints, pooled content and length. No personal-pronoun or topic veto feature. The phrase generator includes short ranges of up to eight atoms, structural punctuation and conjunction variants, and longer intervals across adjacent clauses. An atom is a contiguous word or a punctuation mark. A token head can span sentence breaks. Boundaries inside an atom remain unavailable and are counted. Same-label overlapping alternatives can be lost in decoding. Different categories can coexist at identical offsets.
+2. **Semantics given a range.** Score exact supplied claim ranges and independently annotated public statements only in a diagnostic pass after calibration. Keep nonrepresentable cases in proposal denominators. Record raw candidates, category decisions, decoded spans and worker acceptance separately. On independently double-labelled material report boundary and category disagreements before examining errors. Missing secondary labels limit any inference about the annotation ceiling.
+3. **Learning and calibration.** Match seed 2801, five epochs and AdamW across heads. Compare a weighted GRU with an unweighted GRU and higher weight decay. Match a random span sample to a version prioritising boundary perturbations and public contrasts drawn only from training. Never include labels or examples from another split. Compare within-source vectors with an optional separate mean of other eligible sources. Inference does not receive the sender identity, family id or split as features. Inspect public near-neighbours and implicit claims on development. Postpone any training-only counterfactuals until support and bias can be measured.
+4. **Secrets.** Use a separate binary head on an independently authored access/value challenge. Propose all short ranges up to 16 atoms plus structural ranges and punctuation-rich non-space runs. Assess exact proposal recall, supplied-value classification, role errors on benign values, unresolved proposed ranges and storage at every tier. Compare a lower review threshold for narrow permanent abstention. This cannot protect values with no matching proposal. Keep the naturalistic and challenge denominators separate. No claim of zero secret exposure without positive support.
+5. **Deployment contract.** Hold SD-23 bounded extraction, Presidio, hard rules, source and summary checking, evidence propagation and tier rendering fixed. Compare fixed, earlier MiniLM + access and the original joined head. The same worker harness accepts explicit weight hashes and either global or per-class thresholds. Separate retrieval omissions and blocked jobs from detector quality.
+
+The initial development screen uses 20 global thresholds from .02 to .95. Maximise exact typed F2, then whole-range coverage, then fewer outside-task characters and the higher threshold. Per-class fits require at least 15 development labels. Otherwise retain the global cut. Classes with no positive training supervision are disabled and must be reported. This screen is for candidate comparison. Final selection must consider actual disclosure and retention jointly, with no credit for suppressing everything. Keep [the strict gate](SD-27-freeze.md), require support for critical tests and report per-writer variation. A new pre-input freeze will specify shortlist, weights, decision thresholds, versions, grouping, scorer and abstention rules. Lock final predictions before independent labels. No updating on final outcomes.
+
+## Executed mechanical checks
+
+AMD EPYC 9V45 x86-64 CPU cloud. Two inference threads. One short subject and a Unicode body with repeated neutral tokens and a final marker. Each row gives the median of three calls after one warm-up, covering tokenization, contextual encoding, window merging, atom projection and cross-source context. Calls include the subject. No Mail classification, fitting or quality measurement in this table.
+
+| Body atoms | Encoder calls | MiniLM ms | DeBERTa ms | Phrase ranges |
+| ---: | ---: | ---: | ---: | ---: |
+| 40 | 2 | 6.3 | 69.1 | 294 |
+| 264 | 3 | 30.1 | 256.3 | 2,085 |
+| 1,032 | 7 | 185.2 | 851.4 | 8,229 |
+
+Both backends retained the last marker. Windows cover 254 content pieces with stride 160 and tapered averaging. Output length and finite-value checks are mandatory. Peak RSS at the longest probe was 219,916 KiB for MiniLM and 661,344 KiB for DeBERTa in separate processes. No ARM64 timings or memory guarantees.
+
+The real synthetic Worker.step, temporary SQLite, index and four-tier opens were checked twice. The fixed and earlier MiniLM controls each produced 24 views. Forced co-located health and private-meeting labels survived both scans, producing eight views and no passage below tier 3. A forced permanent mask left two metadata views and no stored probe text or summaries. Simulated missing encoder output failed the job and published zero views. Peak process RSS on the repeat was 3,128,716 KiB including the loaded Qwen fit checker. These are wiring probes with predetermined outputs. They neither test sensitivity generalisation nor train a candidate. No author-created evaluation corpus was used.

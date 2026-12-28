@@ -1,0 +1,21 @@
+{
+"deadline":"due date or deadline",
+"meeting_time":"date, time or appointment time",
+"course_code":"academic course identifier",
+"public_venue":"public location or building",
+"name":"name of person or organisation",
+"email":"email address",
+"phone":"telephone number",
+"private_meeting":"whole confidential conversation or personal relationship arrangement",
+"application_status":"full statement of selection, rejection or approval",
+"student_id":"student identification number",
+"employee_id":"staff identifier",
+"health":"complete personal medical statement, symptoms or mental state",
+"finance":"whole private financial claim, income, expenses or debt",
+"home_address":"residential address",
+"birth_date":"date of birth",
+"government_id":"passport, driving licence, national identity number",
+"legal":"complete personal legal matter or dispute",
+"disciplinary":"whole allegation of misconduct, sanction or warning",
+"never":"password, access code, secret, link, payment card or bank account number"
+}

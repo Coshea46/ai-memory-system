@@ -1,0 +1,6 @@
+run,gold,proposed,proposed_exact,accepted,accepted_exact,fallback,false_message,resolved,protected
+anchors-bounded.slots.batch,35,101,23,37,22,9,4,25,26
+gate-bounded.slots.batch,35,138,28,39,22,0,8,22,22
+rule-bounded.slots.batch,35,138,28,48,23,0,5,23,23
+scoped-bounded.slots.batch,35,138,28,39,22,15,10,22,27
+wide-bounded.slots.batch,35,4018,35,41,22,0,8,23,23

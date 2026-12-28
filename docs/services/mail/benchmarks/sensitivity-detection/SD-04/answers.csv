@@ -1,0 +1,9 @@
+run,stage,min_prompt,max_prompt,calls,empty,labels,accepted,uncertain,unresolved
+control-screen,source,241,342,5,5,0,0,0,0
+control-screen,summary,218,261,5,4,3,3,0,0
+examples-screen,source,1100,1201,5,0,16,13,3,0
+examples-screen,summary,1077,1082,2,0,2,1,1,0
+control-challenge,source,252,284,6,3,7,3,3,1
+control-challenge,summary,260,275,4,4,0,0,0,0
+examples-challenge,source,1111,1143,6,0,20,14,5,1
+examples-challenge,summary,1123,1137,3,0,9,9,0,0

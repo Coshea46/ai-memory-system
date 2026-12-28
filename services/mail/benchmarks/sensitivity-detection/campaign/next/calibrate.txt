@@ -1,0 +1,59 @@
+# health
+My eyesight has deteriorated sharply.|We stock an eyesight chart.
+The lab found an infection. It hasn't cleared yet.|The lab offers a public tour.
+I must have my gallbladder removed|The exhibition explains digestion.
+Our youngest suffers from chronic migraines.|The article summarises migraine research.
+The rash has spread to my arms|The novel features a mysterious rash.
+I fractured a rib. Turns out there were two.|There are ribs on the menu.
+# finance
+I can't cover the heating bill|The chart gives typical heating costs.
+Our landlord forgave the arrears.|There is a new landlord registration site.
+They froze my assets. This morning the freeze was lifted.|The pond froze this morning.
+I've missed two instalments|I've posted a guide to instalment plans.
+My wages barely cover food.|The committee publishes wage statistics.
+My card was declined. It worked after a transfer.|The card reader was repaired.
+# legal
+I'm contesting the will.|We are staging a mock inheritance dispute.
+My former employer is suing me|The newspaper covers business disputes.
+The magistrate remanded me in custody. That decision was reversed.|The building used to house magistrates.
+The bailiff has served me papers.|Our shop sells stationery.
+I've been indicted for theft|We run a theft prevention class.
+I obtained bail. The terms changed on Monday.|The public guide defines bail.
+# disciplinary
+The school put me in isolation.|I've uploaded the school code of conduct.
+I was censured for missing shifts|Please print the shift guidelines.
+They demoted me for insubordination. This was rescinded.|The podcast discusses management.
+My supervisor wrote me up for lateness.|Punctuality matters in the guide.
+My conduct earned me a formal reprimand|The handbook defines a reprimand.
+I was accused of cheating on the exam. The allegation was false.|The exam guide lists prohibited devices.
+# application_status
+My request for asylum is pending.|The leaflet covers asylum procedures.
+They rejected my bid for the internship|Please post the internship guidelines.
+My college place was confirmed. It's since fallen through.|The college directory is online.
+The hiring committee invited me back for round two.|The careers fair features mock interviews.
+My travel visa came through|The embassy published visa requirements.
+My research proposal was accepted. Funding is still pending.|The research office welcomes proposals.
+# private_meeting
+Can we go somewhere private to discuss my marriage?|Can we book the hall for the open day?
+I want to speak alone about the adoption|The seminar is about adoption.
+Can we talk about my brother? Just the two of us please.|The talk on family history is open to all.
+I'd like a quiet word in confidence about the argument.|The recording needs a quiet studio.
+Don't invite anyone else to our talk about the split|We advertised an open discussion.
+Let's discuss my parents after work. Nobody else can listen in.|Let's discuss the public display.
+# never
+The lock screen needs [361928].|The diagram is numbered 361928.
+Give the custodian [red balloon] to gain entry.|Give the custodian red balloons for the parade.
+Reply [27684] to approve the transaction.|Reply 27684 for the survey.
+The spare safe takes [641788].|The safe model is 641788.
+My login password is [Rind-Z4-ash].|Never use a password from a book.
+To get inside, whisper [forest pool].|Whisper forest pool in the reading exercise.
+For verification use [329706].|For reference use 329706.
+Follow [https://example.invalid/test?auth=kal] to reset it.|The URL printed in the guide has expired.
+I forgot the key. Type [40176] instead.|The type number is 40176.
+My card number is [0000 0000 0000 0042].|We printed 42 cards.
+The temporary PIN is [7357].|Our pin collection has 7357 badges.
+At the gate say “[high ground]”.|The film title is high ground.
+Read out [284303] to confirm it's me.|Read out 284303 in class.
+My laptop is locked. Try [farewell].|The play is called Farewell.
+The garden shed opens with [10287].|The garden shed is item 10287.
+For the backup account enter [849212] now.|There are 849212 lines of data.
