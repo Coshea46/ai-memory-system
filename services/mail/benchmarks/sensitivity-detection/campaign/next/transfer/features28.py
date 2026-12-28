@@ -68,7 +68,7 @@ class Frozen:
             model = mini or MiniLM(Path(model_dir))
             self.tok = Tokenizer.from_str(model.tokenizer.to_str())
             self.model = model.model
-        elif backend == "xsmall":
+        elif backend in ("xsmall", "middle"):
             from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
             folder = Path(model_dir) / "xsmall"
@@ -99,15 +99,26 @@ class Frozen:
         import torch
 
         with torch.inference_mode():
-            return (
-                self.model(
-                    input_ids=torch.from_numpy(ids),
-                    attention_mask=torch.ones_like(torch.from_numpy(ids)),
-                )
-                .last_hidden_state[0]
-                .cpu()
-                .numpy()
+            out = self.model(
+                input_ids=torch.from_numpy(ids),
+                attention_mask=torch.ones_like(torch.from_numpy(ids)),
+                output_hidden_states=self.backend == "middle",
             )
+            if self.backend == "middle":
+                return (
+                    torch.cat(
+                        [
+                            torch.nn.functional.layer_norm(
+                                out.hidden_states[k][0], (384,)
+                            )
+                            for k in (5, 8, 11)
+                        ],
+                        dim=1,
+                    )
+                    .cpu()
+                    .numpy()
+                )
+            return out.last_hidden_state[0].cpu().numpy()
 
     def pieces(self, text):
         e = self.tok.encode(text, add_special_tokens=True)
@@ -183,7 +194,13 @@ class Frozen:
 
 def annotated(model, r, classes, context):
     require(set(classes) <= set(LEVELS), "invalid label")
-    parts = model.sources(r["sources"], r["id"], context)
+    sources = r["sources"]
+    if r.get("omit_training_subject"):
+        require(r["split"] == "train", "cannot exclude dev subject")
+        sources = [
+            {**s, "kind": "excluded"} if s["kind"] == "subject" else s for s in sources
+        ]
+    parts = model.sources(sources, r["id"], context)
     for q in parts:
         q.gold = tuple(
             (v["start"], v["end"], v["category"])

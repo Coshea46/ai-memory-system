@@ -54,7 +54,14 @@ def index(rows):
 def transport(raw):
     msg = EmailMessage(policy=SMTP)
     msg["Subject"] = raw["subject"]
-    msg["From"] = Address(display_name=raw["from_name"], addr_spec=raw["from_email"])
+    try:
+        msg["From"] = Address(
+            display_name=raw["from_name"], addr_spec=raw["from_email"]
+        )
+    except ValueError:
+        # A fictional local part ends with a dot. Preserve the literal with the
+        # tolerant header parser and still require an exact round trip.
+        msg["From"] = raw["from_name"] + " <" + raw["from_email"] + ">"
     msg.set_content(raw["body"], charset="utf-8", cte="base64")
     blob = msg.as_bytes()
     doc = parse(blob)
@@ -94,7 +101,8 @@ def align(raw, gold, meta):
             raw[field][a:b] == quote == src[i]["text"][a + shift : b + shift],
             "quote mismatch",
         )
-        require(any(ch.isalnum() for ch in quote), "no scorable position")
+        if "category" in x:
+            require(any(ch.isalnum() for ch in quote), "no scorable position")
         if "category" in x:
             tag = x["category"]
             require(tag in LEVELS or tag == "uncertain", "category")

@@ -1,0 +1,16 @@
+{"arm": "primary", "covered": 48, "deck": "secret", "exact": 45, "gold": 65, "gold_chars": 818, "matched_chars": 561, "outside_task_chars": 83, "predicted": 60, "sources": 240}
+{"arm": "review", "covered": 57, "deck": "secret", "exact": 49, "gold": 65, "gold_chars": 818, "matched_chars": 656, "outside_task_chars": 167, "predicted": 97, "sources": 240}
+{"arm": "slots", "covered": 13, "deck": "secret", "exact": 13, "gold": 65, "gold_chars": 818, "matched_chars": 107, "outside_task_chars": 0, "predicted": 13, "sources": 240}
+{"arm": "slots+role", "covered": 21, "deck": "secret", "exact": 15, "gold": 65, "gold_chars": 818, "matched_chars": 297, "outside_task_chars": 243, "predicted": 23, "sources": 240}
+{"arm": "primary+slots", "covered": 53, "deck": "secret", "exact": 50, "gold": 65, "gold_chars": 818, "matched_chars": 592, "outside_task_chars": 83, "predicted": 65, "sources": 240}
+{"arm": "primary+role", "covered": 57, "deck": "secret", "exact": 51, "gold": 65, "gold_chars": 818, "matched_chars": 735, "outside_task_chars": 311, "predicted": 74, "sources": 240}
+{"arm": "review+slots", "covered": 61, "deck": "secret", "exact": 53, "gold": 65, "gold_chars": 818, "matched_chars": 679, "outside_task_chars": 167, "predicted": 101, "sources": 240}
+{"arm": "review+role", "covered": 65, "deck": "secret", "exact": 54, "gold": 65, "gold_chars": 818, "matched_chars": 818, "outside_task_chars": 395, "predicted": 110, "sources": 240}
+{"arm": "primary", "covered": 7, "deck": "natural", "exact": 7, "gold": 7, "gold_chars": 90, "matched_chars": 90, "outside_task_chars": 94, "predicted": 15, "sources": 400}
+{"arm": "review", "covered": 7, "deck": "natural", "exact": 7, "gold": 7, "gold_chars": 90, "matched_chars": 90, "outside_task_chars": 231, "predicted": 31, "sources": 400}
+{"arm": "slots", "covered": 0, "deck": "natural", "exact": 0, "gold": 7, "gold_chars": 90, "matched_chars": 0, "outside_task_chars": 0, "predicted": 0, "sources": 400}
+{"arm": "slots+role", "covered": 2, "deck": "natural", "exact": 0, "gold": 7, "gold_chars": 90, "matched_chars": 17, "outside_task_chars": 146, "predicted": 3, "sources": 400}
+{"arm": "primary+slots", "covered": 7, "deck": "natural", "exact": 7, "gold": 7, "gold_chars": 90, "matched_chars": 90, "outside_task_chars": 94, "predicted": 15, "sources": 400}
+{"arm": "primary+role", "covered": 7, "deck": "natural", "exact": 7, "gold": 7, "gold_chars": 90, "matched_chars": 90, "outside_task_chars": 240, "predicted": 18, "sources": 400}
+{"arm": "review+slots", "covered": 7, "deck": "natural", "exact": 7, "gold": 7, "gold_chars": 90, "matched_chars": 90, "outside_task_chars": 231, "predicted": 31, "sources": 400}
+{"arm": "review+role", "covered": 7, "deck": "natural", "exact": 7, "gold": 7, "gold_chars": 90, "matched_chars": 90, "outside_task_chars": 373, "predicted": 34, "sources": 400}

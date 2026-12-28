@@ -17,13 +17,19 @@ from mail.processing.records import ProcessingError
 from predict_locked import complete_scan
 from seal import encoding
 
+from blend32 import combine
 from features28 import Frozen
 from heads28 import Head, decode, predict
 from intake import digest, require
+from lattice30 import Edges, lattice, signals
+from roles31 import bridge, resolve
+from unit30 import Unit, embed, sequences
 
 
 class Detector:
-    def __init__(self, chains):
+    def __init__(self, chains, roles=False, coalesce=False):
+        self.roles = roles
+        self.coalesce = coalesce
         self.chains = chains
         self.trace = []
 
@@ -33,18 +39,39 @@ class Detector:
         encoded = {}
         accepted = set()
         try:
-            for tag, encoder, context, model, cuts, review in self.chains:
+            for tag, encoder, context, model, cuts, review, recipe in self.chains:
                 key = id(encoder), context
                 if key not in encoded:
-                    encoded[key] = encoder.sources(
-                        [asdict(x) for x in sources], context=context
+                    encoded[key] = (
+                        list(sequences({"sources": [asdict(x) for x in sources]}))
+                        if isinstance(model, Unit)
+                        else encoder.sources(
+                            [asdict(x) for x in sources], context=context
+                        )
                     )
                 hits = []
                 abstain = []
                 applied = []
                 for q in encoded[key]:
                     applied.append(q.index)
-                    scores = predict(model, q)
+                    if isinstance(model, Unit):
+                        scores = model.infer(q, embed(q, encoder))
+                        if hasattr(model, "fusion"):
+                            backend, network, weight = model.fusion
+                            k = id(backend), False
+                            if k not in encoded:
+                                encoded[k] = backend.sources(
+                                    [asdict(x) for x in sources]
+                                )
+                            other = next(v for v in encoded[k] if v.index == q.index)
+                            require(
+                                q.bounds == other.bounds, "unaligned token features"
+                            )
+                            scores = combine(q, signals(network, other), scores, weight)
+                    elif isinstance(model, Edges):
+                        scores = lattice(q, signals(model, q), recipe["lattice"])
+                    else:
+                        scores = predict(model, q)
                     found = set(decode(q, model.classes, scores, cuts))
                     hits.extend((q.index, *x) for x in sorted(found))
                     if review is not None:
@@ -72,6 +99,21 @@ class Detector:
                     "applied": applied,
                 }
                 accepted.update(hits + abstain)
+            if self.roles:
+                slots, review = [], []
+                for i in expected:
+                    a, b = resolve(sources[i].text)
+                    slots.extend((i, *v) for v in a)
+                    review.extend((i, *v) for v in b)
+                row["outputs"]["roles"] = {
+                    "hits": slots,
+                    "abstain": review,
+                    "applied": expected,
+                }
+                accepted.update(slots + review)
+            if self.coalesce:
+                accepted = bridge(accepted, sources)
+                row["after_bridge"] = sorted(accepted)
             return [
                 {"source": i, "quote": sources[i].text[a:b], "category": cat}
                 for i, a, b, cat in sorted(accepted)
@@ -93,23 +135,43 @@ def build(config, encoder, root):
     for tag, opt in config["models"].items():
         p = root / opt["file"]
         require(digest(p) == opt["sha256"], "head digest")
-        head, meta = Head.load(p)
+        loader = {"unit": Unit, "edge": Edges, "head": Head}[opt.get("type", "head")]
+        head, meta = loader.load(p)
         recipe = meta["recipe"]
         backend = recipe["backend"]
-        if backend not in backends:
+        if loader is Unit:
+            backends["unit"] = encoder
+        elif backend not in backends:
             backends[backend] = Frozen(os.environ["MAIL_MODELS_DIR"], backend, encoder)
+        cuts = meta["cuts"][opt["policy"]]
+        if "fusion" in opt:
+            f = opt["fusion"]
+            file = root / f["features"]["file"]
+            require(digest(file) == f["features"]["sha256"], "feature digest")
+            network, m = Edges.load(file)
+            backend_name = m["recipe"]["backend"]
+            if backend_name not in backends:
+                backends[backend_name] = Frozen(
+                    os.environ["MAIL_MODELS_DIR"], backend_name, encoder
+                )
+            require(
+                network.classes == head.classes and loader is Unit, "fusion classes"
+            )
+            head.fusion = (backends[backend_name], network, f["weight"])
+            cuts = f["cuts"]
         chains.append(
             (
                 tag,
-                backends[backend],
+                backends["unit" if loader is Unit else backend],
                 recipe["context"],
                 head,
-                meta["cuts"][opt["policy"]],
+                cuts,
                 opt.get("review"),
+                recipe,
             )
         )
     require(bool(chains), "no model")
-    return Detector(chains)
+    return Detector(chains, config.get("roles", False), config.get("bridge", False))
 
 
 def probe(case, processor, encoder, tmp):

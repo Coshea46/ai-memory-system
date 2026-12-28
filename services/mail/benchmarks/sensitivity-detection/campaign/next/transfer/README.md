@@ -53,3 +53,59 @@ The worker JSON maps an arm name to a control or one or more checked NPZ files r
 ```
 
 The wrapper runs a fresh temporary database per message. A same-message search miss is recorded separately if a valid reference permits an independent tier-specific open. A missing result reference stops verification. No raw mailbox or external account options. No final mode exists here. Any eventual final runner, family checks and scorer need a separate pre-input freeze.
+
+## SD-29 to SD-32 · Reproduction
+
+[Data and splits](../../../../../../../docs/services/mail/benchmarks/sensitivity-detection/SD-29-supervision.md) · [Experiments](../../../../../../../docs/services/mail/benchmarks/sensitivity-detection/SD-30-heads.md) · [Roles and grounding](../../../../../../../docs/services/mail/benchmarks/sensitivity-detection/SD-31-secrets.md)
+
+Use a new absolute workspace W with the five released input folders under $W/input matching released.json. Keep the independently withheld data elsewhere. The supplied evidence archive also contains completed outputs. For a new run create empty destinations and copy the JSON configuration files. The development transfer control references the byte-identical trim model under runs/unit. Copy the validated trim folder to this path when rebuilding. Never include the invalid preliminary punctuation comparison.
+
+```bash
+mkdir -p "$W/runs" "$W/tables"
+bash go similar29.py "$W/input" "$W/extended.jsonl"
+bash go release29.py "$W/input" "$W/prep" "$W/extended.jsonl"
+for d in natural secret
+do
+  for e in mini xsmall
+  do
+    bash go screen28.py "$W/prep" "$W/runs/$d-$e" --deck "$d" --backend "$e"
+  done
+  bash go screen28.py "$W/prep" "$W/runs/$d-mini-context" --deck "$d" --backend mini --context
+done
+for e in middle mini
+do
+  bash go expand29.py "$W/prep" "$W/runs/pool-$e" "$e"
+  bash go lattice30.py "$W/prep" "$W/runs/edge-$e" "$e"
+done
+bash go unit30.py "$W/prep" "$W/runs/validated"
+mkdir -p "$W/runs/unit"
+cp -r "$W/runs/validated/pool-trim-10-balanced" "$W/runs/unit/"
+bash go blend32.py "$W/prep" "$W/blend"
+bash go inspect30.py "$W/prep" "$W/runs/edge-middle/secret-shapeaug-9-transition" "$W/role-probe.jsonl"
+bash go role_screen31.py "$W/role-probe.jsonl" "$W/ablate2.jsonl"
+bash go summarize32.py screens "$W" "$W/tables"
+```
+
+For exact worker replay prefer the archived weights and supplied control, pilot, scoped, blend and narrow JSON files. Training across library versions or hardware can drift. The loader checks each digest. final32.py creates blend and narrow configurations from the screen when reproducing training from scratch. Run sequentially to limit RAM.
+
+```bash
+for d in natural secret
+do
+  for k in controls pilot scoped blend narrow
+  do
+    bash go worker_dev.py "$W/prep" "$d" "$W/$k.json" "$W/$k-$d"
+  done
+  bash go score_dev32.py "$W" "$d"
+done
+bash go summarize32.py workers "$W" "$W/tables"
+bash go audit32.py "$W"
+```
+
+Use blind32.py verify against the frozen archive and the exact PR commit. Predict accepts only id, subject, from_name, from_email and body. Score runs later with the independently recorded prediction lock hash. Never substitute a new weight or change a threshold on blind inputs.
+
+```bash
+bash go blind32.py verify "$W"
+bash go blind32.py predict "$W" "$raw" "$raw_sha" "$out"
+# Only after publishing the digest of PREDICTIONS.lock and receiving gold
+bash go blind32.py score "$W" "$out" "$receipt_sha" "$raw" "$gold" "$gold_sha" "$deck" "$dest"
+```

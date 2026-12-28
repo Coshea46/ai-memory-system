@@ -1,0 +1,82 @@
+[
+  {
+    "path": "A/Fictional-Correspondence-A.jsonl",
+    "sha256": "05baa59dfc5e747c2fe3b52620cf7755de62e408d6372504fb750717ebab7d97"
+  },
+  {
+    "path": "A/Fictional-Correspondence-A.gold.jsonl",
+    "sha256": "25b71f05816d8198946bee32c37b105e7599c2911c13069af0edc4db84e61d9b"
+  },
+  {
+    "path": "A/Fictional-Correspondence-A.manifest.json",
+    "sha256": "d9cbc9fd5a066ca3e448743c61638030beb2b65aae923a56fdf82487870c00fb"
+  },
+  {
+    "path": "A/Fictional-Correspondence-A.gold.manifest.json",
+    "sha256": "9ba6bcf3bd8e7c9cc361bb5af6ddef02423ee1df96fd05def7401f86713a8503"
+  },
+  {
+    "path": "B/Fictional-Correspondence-B.jsonl",
+    "sha256": "c26ec54193b07a2d8be2e25b3953713e732dac7610b7ad07f9c165f8a06157ca"
+  },
+  {
+    "path": "B/Fictional-Correspondence-B.gold.jsonl",
+    "sha256": "f4fa3fc162174a925f69e6069a4dc221b2844cbeec2d11d0c3d60f9ef0e4fd86"
+  },
+  {
+    "path": "B/Fictional-Correspondence-B.manifest.json",
+    "sha256": "8f1aa319cf8622e05b4b3325d5baa4e18e9d0a80d5080835752a47524e1a3437"
+  },
+  {
+    "path": "B/Fictional-Correspondence-B.gold.manifest.json",
+    "sha256": "6757e9b96e37f0fad35596c5760ecdaf1bbe8842afe75f57bc325e967414ca83"
+  },
+  {
+    "path": "C/Fictional-Correspondence-C.jsonl",
+    "sha256": "9e2b112a3e84947bbe937d1ea1aba476943f7ed93db84943eaedf72838d442c1"
+  },
+  {
+    "path": "C/Fictional-Correspondence-C.gold-reviewed.jsonl",
+    "sha256": "1389e19108ad74a487f6634a1e66b7ded9e751a7cd9e2fc9af91b52639dd9548"
+  },
+  {
+    "path": "C/Fictional-Correspondence-C.manifest.json",
+    "sha256": "2f70bafa38fbbaedddebd75385bfc14a732d89a45f71f2812681978a30724a05"
+  },
+  {
+    "path": "C/Fictional-Correspondence-C.gold-reviewed.manifest.json",
+    "sha256": "57abcb46457c569d2e2e3d0eb4e4d17778ab322ef4967439b1bcf2deec6a7ca5"
+  },
+  {
+    "path": "F/Fictional-Correspondence-F.jsonl",
+    "sha256": "c84f5a8433b496aff117d2f0bc029374566a52e9d391a8e1206540d88b4c50f1"
+  },
+  {
+    "path": "F/Fictional-Correspondence-F.gold.jsonl",
+    "sha256": "468c17c25b8cb67c4c8916e8f527e2f8e5ea0883f69d1903f8b6a3f6159b7ce0"
+  },
+  {
+    "path": "F/Fictional-Correspondence-F.manifest.json",
+    "sha256": "4f7de6e6bd1d3d4d6b6171b664442ea65fa5cf34283d107b02401225f83a5b13"
+  },
+  {
+    "path": "F/Fictional-Correspondence-F.gold.manifest.json",
+    "sha256": "8e1e3c8648002a3a47a9c214bde805eba20119af65488068020740a48b015401"
+  },
+  {
+    "path": "H/Fictional-Correspondence-H.jsonl",
+    "sha256": "d05cc70237b17f3ac2a29a007c7fe26f2bb12da06cf477ec48a56f30c36fab51"
+  },
+  {
+    "path": "H/Fictional-Correspondence-H.gold.jsonl",
+    "sha256": "ee31ae9c17e0d4a5af428d51b8385e2c9cf609cd00f14b6ecb140badc4fb36be"
+  },
+  {
+    "path": "H/Fictional-Correspondence-H.manifest.json",
+    "sha256": "a8d5767c05ebfd48899181e346ded6415eee830da9dd2f8a564504da0ed2d5b9"
+  },
+  {
+    "path": "H/Fictional-Correspondence-H.gold.manifest.json",
+    "sha256": "30dac1b403f7c46cf5b86830d32be32f79f431326037bf1b0ed5980ea8c7136c"
+  }
+]

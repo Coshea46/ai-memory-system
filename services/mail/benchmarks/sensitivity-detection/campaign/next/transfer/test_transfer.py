@@ -200,3 +200,64 @@ def test_no_blind_file_reads(tmp_path):
     with pytest.raises(ValueError, match="train and dev only"):
         prepare(path, tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+def test_whitespace_bridge_and_separate_values(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]))
+    # Test the offset operation independently of the worker's model imports.
+    import sys
+
+    monkeypatch.setitem(sys.modules, "units", SimpleNamespace(split_text=None))
+    from roles31 import bridge
+
+    src = [SimpleNamespace(text="a b c\nd")]
+    preds = {
+        (0, 0, 1, "never"),
+        (0, 2, 3, "never"),
+        (0, 4, 5, "never"),
+        (0, 6, 7, "never"),
+        (0, 0, 3, "health"),
+    }
+    assert bridge(preds, src) == {
+        (0, 0, 5, "never"),
+        (0, 6, 7, "never"),
+        (0, 0, 3, "health"),
+    }
+    assert bridge({(0, 0, 1, "never"), (0, 4, 5, "never")}, src) == {
+        (0, 0, 1, "never"),
+        (0, 4, 5, "never"),
+    }
+
+
+def test_no_raw_id_or_label_as_feature():
+    pytest.importorskip("torch")
+    from features28 import Sequence, atoms
+    from lattice30 import lattice, shape
+
+    q = Sequence("id", 0, "subject", "a b", atoms("a b"), None)
+    base = shape(q)
+    q.id = "other"
+    q.gold = ((0, 3, "health"),)
+    assert np.array_equal(base, shape(q))
+    r, s = lattice(
+        q, np.array([[0.95, 0.95, 0.04, 0.9, 0.9], [0.95, 0.03, 0.94, 0.9, 0.9]])
+    )
+    assert r == [(0, 2)] and s.shape == (1, 2)
+
+
+def test_release_ambiguity_and_thread_groups():
+    from release29 import link, normalize
+
+    g = {"annotations": [], "ambiguities": [{"tier": "uncertain", "category": "x"}]}
+    v = normalize(g, "H")
+    assert v["annotations"][0]["raw_category"] == "x"
+    assert v["annotations"][0]["category"] == "uncertain"
+    assert not g["annotations"]
+    raw = {
+        "a-1": {"subject": "Two words", "from_email": "a@example.invalid"},
+        "a-2": {"subject": "RE: two words", "from_email": "b@example.invalid"},
+    }
+    mapping, _, _ = link(raw, [])
+    assert len(set(mapping.values())) == 1
