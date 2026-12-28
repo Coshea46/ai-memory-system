@@ -1,4 +1,6 @@
-# Mail sensitivity detection · 25–27 December 2026
+# Mail sensitivity detection · 25–28 December 2026
+
+[SD-28 · Independent data protocol and worker checks](SD-28-transfer.md)
 
 ## Current decision · 27 December 2026
 

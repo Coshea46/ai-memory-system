@@ -1,0 +1,11 @@
+{"backend": "mini", "load_s": 0.5662477919977391, "atoms": 40, "calls": 2, "median_s": 0.006297380998148583, "candidates": 294, "peak_kib": 203652}
+{"backend": "mini", "load_s": 0.5662477919977391, "atoms": 264, "calls": 3, "median_s": 0.030147181008942425, "candidates": 2085, "peak_kib": 208908}
+{"backend": "mini", "load_s": 0.5662477919977391, "atoms": 1032, "calls": 7, "median_s": 0.1851596049964428, "candidates": 8229, "peak_kib": 219916}
+{"backend": "xsmall", "load_s": 4.976714695992996, "atoms": 40, "calls": 2, "median_s": 0.06910009699640796, "candidates": 294, "peak_kib": 630904}
+{"backend": "xsmall", "load_s": 4.976714695992996, "atoms": 264, "calls": 3, "median_s": 0.2562847539957147, "candidates": 2085, "peak_kib": 655168}
+{"backend": "xsmall", "load_s": 4.976714695992996, "atoms": 1032, "calls": 7, "median_s": 0.8514426460023969, "candidates": 8229, "peak_kib": 661344}
+{"probe": "fixed", "status": "complete", "scans": 2, "opens": ["0", "1", "2", "3"], "views": 24, "rss_kib": 3125900}
+{"probe": "mini+access", "status": "complete", "scans": 2, "opens": ["0", "1", "2", "3"], "views": 24, "rss_kib": 3128420}
+{"probe": "overlap", "status": "complete", "scans": 2, "opens": ["2", "3"], "views": 8, "rss_kib": 3128716}
+{"probe": "permanent", "status": "complete", "scans": 1, "opens": ["2", "3"], "views": 2, "rss_kib": 3128716}
+{"probe": "absent", "status": "failed", "scans": 0, "opens": [], "views": 0, "rss_kib": 3128716}
