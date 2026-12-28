@@ -1,0 +1,92 @@
+{
+  "all_records_retained": true,
+  "final_groups": 556,
+  "overlap": {
+    "dev": {
+      "comparisons": 185600,
+      "criteria": {
+        "cosine": 2,
+        "subject": 6
+      },
+      "final_by_writer": {
+        "writer-D": 3,
+        "writer-E": 3
+      },
+      "flagged_pairs": 8
+    },
+    "other_final_writer": {
+      "comparisons": 112000,
+      "criteria": {
+        "character": 1,
+        "cosine": 2,
+        "subject": 2
+      },
+      "final_by_writer": {
+        "writer-D": 5,
+        "writer-E": 4,
+        "writer-G": 1
+      },
+      "flagged_pairs": 5
+    },
+    "quarantined": {
+      "comparisons": 8120,
+      "criteria": {},
+      "final_by_writer": {},
+      "flagged_pairs": 0
+    },
+    "same_writer": {
+      "comparisons": 55910,
+      "criteria": {
+        "cosine": 3,
+        "sender": 24,
+        "subject": 15
+      },
+      "final_by_writer": {
+        "writer-D": 41,
+        "writer-G": 2
+      },
+      "flagged_pairs": 27
+    },
+    "train": {
+      "comparisons": 595080,
+      "criteria": {
+        "character": 4,
+        "cosine": 10,
+        "sender": 1,
+        "subject": 10
+      },
+      "final_by_writer": {
+        "writer-D": 8,
+        "writer-E": 8,
+        "writer-G": 7
+      },
+      "flagged_pairs": 24
+    }
+  },
+  "writers": {
+    "D": {
+      "edges": {
+        "sender": 21,
+        "thread": 12
+      },
+      "families": 178,
+      "manifest": "46c6a8130c362276c9874ec3ee91f7b4174989ea990f0472100936e30369aada",
+      "n": 200,
+      "sha256": "fa9260009d031118225ae7dd04c6bdebab5c7b0eca4afbccf0e3e19aebf03621"
+    },
+    "E": {
+      "edges": {},
+      "families": 200,
+      "manifest": "c418b1720b88423ff2ea756ed21ec091cb5bec3e798ad14e51ccce53fa35990b",
+      "n": 200,
+      "sha256": "a5ed06083f1389b6e6722267e37fa79b50b609e21c4850484d9998aa01d29758"
+    },
+    "G": {
+      "edges": {},
+      "families": 180,
+      "manifest": "ddebc50cb356f3169a33b8752da08536604957bc33b816b62982d5a227add8d7",
+      "n": 180,
+      "sha256": "c0cf86c6e2bf43af7566cba6c6a2509d6f09fe43d5d7e3dcc4265f203197a711"
+    }
+  }
+}

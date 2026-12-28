@@ -109,3 +109,15 @@ bash go blind32.py predict "$W" "$raw" "$raw_sha" "$out"
 # Only after publishing the digest of PREDICTIONS.lock and receiving gold
 bash go blind32.py score "$W" "$out" "$receipt_sha" "$raw" "$gold" "$gold_sha" "$deck" "$dest"
 ```
+
+## SD-33 · Verifying the blinded prediction archive
+
+The [receipt and coverage report](../../../../../../../docs/services/mail/benchmarks/sensitivity-detection/SD-33-predictions.md) records the three SHA-256 locks and the full archive digest. Extract the separate blind predictions ZIP to B. Use the pinned SD-32 environment and freeze. Verify the archive's internal checksums, then regenerate only the mechanical validation tables in a fresh directory outside the repository.
+
+```bash
+(cd "$B" && sha256sum -c SHA256SUMS)
+bash go "$(realpath --relative-to="$PWD" "$B/check_predictions.py")" "$B" "$B/rechecked"
+cmp "$B/evidence/confirmation.json" "$B/rechecked/confirmation.json"
+```
+
+The archived split audit reads only raw inputs and the training assignment registry. The prediction checker verifies receipt hashes before reading worker output. Neither requires labels. Keep D, E and G separate with their original input and lock when running the subsequent post-lock scorer.
