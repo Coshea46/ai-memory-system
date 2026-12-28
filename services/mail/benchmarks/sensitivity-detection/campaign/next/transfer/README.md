@@ -121,3 +121,17 @@ cmp "$B/evidence/confirmation.json" "$B/rechecked/confirmation.json"
 ```
 
 The archived split audit reads only raw inputs and the training assignment registry. The prediction checker verifies receipt hashes before reading worker output. Neither requires labels. Keep D, E and G separate with their original input and lock when running the subsequent post-lock scorer.
+
+## SD-34 · Independent scoring replay
+
+See the [decision and paired estimates](../../../../../../../docs/services/mail/benchmarks/sensitivity-detection/SD-34-results.md) and [diagnostics](../../../../../../../docs/services/mail/benchmarks/sensitivity-detection/SD-34-diagnostics.md). Use the SD-32 environment and verified W assets. Extract the SD-34 archive into A, then the enclosed SD-33 blind archive into a separate B. Use absolute paths. In this directory run the following with a fresh R outside the repository.
+
+```bash
+export W A B R
+export DOC=$(realpath ../../../../../../../docs/services/mail/benchmarks/sensitivity-detection)
+(cd "$A" && sha256sum -c SHA256SUMS)
+(cd "$B" && sha256sum -c SHA256SUMS)
+bash "$A/replay.sh"
+```
+
+The script verifies the SD-32 freeze and scores each original writer separately using the committed prediction locks. aggregate34.py checks release digests, group assignments and QA draws, then rescores the exact records for DE, QA1 and QA2. analysis34.py exports diagnostics and cross-checks exact counts by set intersection. The script compares all resulting score directories byte for byte, excluding redundant input copies. Neither script runs prediction. Preserve the archived scripts alongside the released gold and the corresponding worker records.
